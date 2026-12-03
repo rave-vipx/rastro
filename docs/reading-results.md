@@ -30,6 +30,12 @@ Each `ReadRecord` has `key`, `fields` (native JSON values, nested lists and obje
 `first_observed_at`, `last_observed_at` and `uncertain_match` (true when the record may be the
 same item as one from another source).
 
+`observations` maps each source URL (sorted) to a `ReadOrigin`: what that source reported,
+with its own `fields`, `provenance`, `observed_at`, `first_observed_at` and
+`last_observed_at`. It matches the `origins` of `rastro dataset export`, so a listing's
+fields are not lost when a detail page later wins the merged view. `fields=` narrows each
+observation too.
+
 - `since` is a timezone-aware `datetime` or a `timedelta` back from now; it keeps records last
   observed at or after that moment.
 - `fields` keeps only those fields and their provenance. An undeclared name is an error.
