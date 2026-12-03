@@ -3,6 +3,7 @@
 import json
 import math
 import re
+from functools import lru_cache
 
 from rastro.domain.sources import ConfigurationError
 
@@ -74,6 +75,49 @@ def resolve_pointer(
                 matches.append(match)
         values = matches
     return values if wildcard else values[0]
+
+
+Expanded = list[tuple[object, tuple[object, ...]]]
+
+
+def expand_pointer(
+    value: object, pointer: str, *, max_nodes: int = 1000, strict: bool = False
+) -> Expanded:
+    """Every match of an ``each`` pointer with the containers above it (root first).
+
+    A whole ``*`` flattens a list; a token like ``W00*vTIMES`` matches object keys
+    (anchored, ``*`` is any run) in insertion order. Absent branches are skipped; more than
+    ``max_nodes`` intermediate matches raise ``ConfigurationError``.
+    """
+    if POINTER.fullmatch(pointer) is None:
+        return []
+    states: Expanded = [(value, ())]
+    for token in pointer.split("/")[1:]:
+        key = token.replace("~1", "/").replace("~0", "~")
+        glob = key_glob(key) if key != "*" and "*" in key else None
+        matches: Expanded = []
+        for current, chain in states:
+            below = (*chain, current)
+            if key == "*" and isinstance(current, list):
+                children = current
+            elif glob is not None and isinstance(current, dict):
+                children = [v for k, v in current.items() if glob.fullmatch(k)]
+            else:
+                member = _pointer_member(current, key)
+                if member is MISSING and strict:
+                    return []  # 1.0 single-star rule: one absent branch empties the result
+                children = [] if member is MISSING else [member]
+            if len(matches) + len(children) > max_nodes:
+                raise ConfigurationError("JSON pointer exceeds the record limit")
+            matches.extend((child, below) for child in children)
+        states = matches
+    return states
+
+
+@lru_cache(maxsize=64)
+def key_glob(key: str) -> re.Pattern[str]:
+    """Anchored matcher for a key with ``*`` runs; every other character is literal."""
+    return re.compile(".*".join(re.escape(part) for part in key.split("*")), re.DOTALL)
 
 
 def _pointer_member(value: object, key: str) -> object:
