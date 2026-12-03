@@ -23,6 +23,11 @@ def add_command(subcommands: argparse._SubParsersAction) -> None:  # type: ignor
         "--root", type=Path, default=Path(), help="Workspace directory (default: cwd)"
     )
     studio.add_argument("--port", type=int, default=8765, help="Loopback port")
+    studio.add_argument(
+        "--list",
+        action="store_true",
+        help="Print the Projects listing as JSON and exit, without serving",
+    )
     add_trust_arguments(studio)
     studio.add_argument(
         "--model", help="Model spec for Ask AI (default: RASTRO_MODEL); any provider works"
@@ -51,7 +56,18 @@ def _model(spec: str | None, allow_remote: bool) -> ModelPort | None:
     return port
 
 
+def _list_projects(root: Path) -> int:
+    from rastro.studio.overview_list import projects
+
+    if not root.is_dir():
+        raise ConfigurationError("Studio root is not a directory")
+    print(json.dumps({"schema_version": 1, "root": str(root), **projects(root)}))
+    return 0
+
+
 def studio_command(args: argparse.Namespace) -> int:
+    if args.list:
+        return _list_projects(args.root.resolve())
     try:
         import uvicorn
 
