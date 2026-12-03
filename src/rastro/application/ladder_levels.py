@@ -9,14 +9,13 @@ floor: the ladder never fetches with less than the job asked for.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import get_args
 
-from rastro.domain.acquisition import AcquisitionPolicy
+from rastro.domain.acquisition import LADDER_LEVELS, AcquisitionPolicy, check_cap
 from rastro.domain.source_notes import LadderLevel
 
 __all__ = ["LEVELS", "PROBE_EVERY", "Rung", "floor_level", "ladder_rungs", "start_plan"]
 
-LEVELS: tuple[LadderLevel, ...] = get_args(LadderLevel.__value__)
+LEVELS: tuple[LadderLevel, ...] = LADDER_LEVELS
 """Every level, from plain HTTP to an operator solver plugin."""
 PROBE_EVERY = 10
 """Every this many runs at a remembered level, a run starts again at the job's floor so a
@@ -36,11 +35,7 @@ class Rung:
 def floor_level(policy: AcquisitionPolicy) -> LadderLevel:
     """The level the job's own policy already asks for; its own proxy rotation is kept on
     every level, so it does not raise the floor."""
-    if policy.render == "stealth":
-        return "challenge" if policy.solve_challenges else "stealth"
-    if policy.render == "browser":
-        return "browser"
-    return "impersonation" if policy.http.impersonate != "off" else "http"
+    return policy.floor_level
 
 
 def _at(policy: AcquisitionPolicy, level: LadderLevel, *, html: bool) -> AcquisitionPolicy:
@@ -72,8 +67,11 @@ def ladder_rungs(
     ``solvers`` is False when no solver plugin is installed.
     """
     floor = floor_level(policy)
+    cap = LEVELS.index(policy.max_level) if policy.max_level else len(LEVELS)
+    if policy.max_level:
+        check_cap(floor, policy.max_level)  # a per-source render can lift the floor above it
     rungs = [Rung(floor, policy)]  # the job's own policy, exactly as written
-    for level in LEVELS[LEVELS.index(floor) + 1 :]:
+    for level in LEVELS[LEVELS.index(floor) + 1 : cap + 1]:
         if level == "proxy_rotation" and not (rotate and policy.egress_profiles):
             continue
         if level == "solver_plugin":
@@ -87,12 +85,15 @@ def ladder_rungs(
 
 
 def start_plan(
-    floor: LadderLevel, stored: LadderLevel | None, runs: int
+    floor: LadderLevel, stored: LadderLevel | None, runs: int, cap: LadderLevel | None = None
 ) -> tuple[LadderLevel, bool]:
     """Where a run starts and whether it is a probe back at the floor.
 
-    ``stored`` is the remembered level and ``runs`` the runs made at it since it was set.
+    ``stored`` is the remembered level and ``runs`` the runs made at it since it was set;
+    a ``stored`` level above ``cap`` (the job's ``max_level``) is ignored.
     """
+    if stored is not None and cap is not None and LEVELS.index(stored) > LEVELS.index(cap):
+        stored = cap
     if stored is None or LEVELS.index(stored) <= LEVELS.index(floor):
         return floor, False
     if runs + 1 >= PROBE_EVERY:
