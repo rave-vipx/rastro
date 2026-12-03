@@ -114,10 +114,14 @@ class Recipe(StrategyUnion):
                 self.check_expression(expression)
 
     def check_each(self, expression: str) -> None:
-        """Validate an absolute array pointer selecting one level of items."""
+        """Validate an absolute pointer with 1-3 whole ``*`` segments and optional key globs."""
         check_pointer(expression)
-        if not expression.startswith("/") or expression.split("/").count("*") != 1:
-            raise ValueError("Nested JSON mappings require exactly one wildcard segment")
+        tokens = expression.split("/")[1:]
+        if not expression.startswith("/") or not 1 <= tokens.count("*") <= 3:
+            raise ValueError("Nested JSON mappings require one to three wildcard segments")
+        for token in tokens:
+            if "*" in token and token != "*" and (not token.strip("*") or token.count("*") > 2):
+                raise ValueError("A key glob needs a literal character and at most two stars")
 
     @staticmethod
     def check_expression(expression: str) -> None:
