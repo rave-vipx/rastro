@@ -117,13 +117,12 @@ def _embedded_pointer(locator: str, source: str) -> str:
 
 def _embedded_node(body: str, recipe: EmbeddedJsonRecipe) -> str:
     """Stripped text of the one node ``recipe.source`` selects (a parse already succeeded)."""
-    # Scrapling stays behind the parser boundary elsewhere; this reads one node's raw text.
-    from scrapling.parser import Selector
+    from rastro.adapters.embedded_json import selected_node_texts
 
-    values = Selector(body).css(recipe.source).getall()
+    values = selected_node_texts(body, recipe.source)
     if len(values) != 1:
         raise MockLabError("Fixtures need exactly one embedded JSON node")
-    return str(values[0]).strip()
+    return values[0].strip()
 
 
 def _members(mapping: tuple[str, ...] | NestedMapping) -> Iterable[str]:

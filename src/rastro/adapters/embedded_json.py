@@ -15,6 +15,11 @@ from rastro.domain.tolerant_json import repaired_text
 from rastro.ports.parser import Candidate, ParsedDocument
 
 
+def selected_node_texts(body: str, source: str) -> list[str]:
+    """Raw text of every node ``source`` selects, for callers that need the node itself."""
+    return [str(value) for value in Selector(body).css(source).getall()]
+
+
 def parse_embedded_json(
     page: Selector, recipe: EmbeddedJsonRecipe, limits: Limits, element_count: int
 ) -> ParsedDocument:
