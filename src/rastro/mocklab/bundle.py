@@ -37,7 +37,7 @@ MAX_FILE_BYTES = 25_000_000
 
 class ExpectedEvidence(Contract):
     source_url: str
-    method: Literal["jsonld", "css", "json"]
+    method: Literal["jsonld", "css", "json", "embedded_json"]
     locator: str
     recipe_version: int
 
