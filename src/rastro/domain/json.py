@@ -80,7 +80,9 @@ def resolve_pointer(
 Expanded = list[tuple[object, tuple[object, ...]]]
 
 
-def expand_pointer(value: object, pointer: str, *, max_nodes: int = 1000) -> Expanded:
+def expand_pointer(
+    value: object, pointer: str, *, max_nodes: int = 1000, strict: bool = False
+) -> Expanded:
     """Every match of an ``each`` pointer with the containers above it (root first).
 
     A whole ``*`` flattens a list; a token like ``W00*vTIMES`` matches object keys
@@ -102,6 +104,8 @@ def expand_pointer(value: object, pointer: str, *, max_nodes: int = 1000) -> Exp
                 children = [v for k, v in current.items() if glob.fullmatch(k)]
             else:
                 member = _pointer_member(current, key)
+                if member is MISSING and strict:
+                    return []  # 1.0 single-star rule: one absent branch empties the result
                 children = [] if member is MISSING else [member]
             if len(matches) + len(children) > max_nodes:
                 raise ConfigurationError("JSON pointer exceeds the record limit")

@@ -46,7 +46,8 @@ def _read(element: object, expression: str, parents: tuple[object, ...], limits:
 
 def _elements(item: object, each: str, limits: Limits) -> list[tuple[object, tuple[object, ...]]]:
     """The items ``each`` selects, each with the containers above it (root first)."""
-    found = expand_pointer(item, each, max_nodes=limits.max_json_nodes)
+    strict = each.count("*") == 1  # 1.0 rule: one absent branch empties the field
+    found = expand_pointer(item, each, max_nodes=limits.max_json_nodes, strict=strict)
     if not found and each.endswith("/*") and each.count("*") == 1:
         # A single object where a list is usual (JSON-LD "offers") is a list of one.
         (container, chain), *_ = expand_pointer(item, each[:-2], max_nodes=1) or [(None, ())]

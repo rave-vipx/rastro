@@ -113,3 +113,10 @@ def test_json_strategy_glob() -> None:
     document = json.dumps({"W1": [{"a": 1}], "W2": [{"a": 2}]})
     result = JsonParser().parse(document, json_recipe, Limits())
     assert result.candidates[0].values["t"] == [1, 2]
+
+
+def test_one_wildcard_partial_gap_unchanged() -> None:
+    doc = {"a": [{"b": 1}, {"c": 2}]}
+    assert "t" not in parse(doc, "/a/*/b", {"v": "/v"}).values
+    doc2 = {"a": [{"b": [{"v": 1}]}, {"c": 2}]}
+    assert [m["v"] for m in parse(doc2, "/a/*/b/*", {"v": "/v"}).values["t"]] == [1]
