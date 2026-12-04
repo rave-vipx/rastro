@@ -76,3 +76,37 @@ def test_job_without_max_level_unchanged() -> None:
         "solver_plugin",
     ]
     assert start_plan("http", "stealth", 0) == ("stealth", False)
+
+
+def test_live_page_respects_http_cap_without_fetching(monkeypatch: pytest.MonkeyPatch) -> None:
+    from rastro.application import live_page
+    from rastro.domain.job_fields import StringField
+    from rastro.domain.jobs import Job, UrlJobSource
+
+    source = UrlJobSource(url="https://cap.example/")
+    job = Job(
+        format_version=1,
+        sources=(source,),
+        fields=(StringField(name="name"),),
+        acquisition=policy(max_level="http"),
+        discover_recipes=True,
+    )
+    monkeypatch.setattr(live_page, "require_capabilities", lambda _: None)
+    monkeypatch.setattr(live_page, "require", lambda _: None)
+
+    def no_engine(mode: object) -> object:
+        raise AssertionError("a browser must not be built above the cap")
+
+    monkeypatch.setattr(live_page, "engine_parts", no_engine)
+    with pytest.raises(ConfigurationError, match="max_level"):
+        live_page._acquirer(job, source, screenshot=False, network=False)
+
+
+def test_explicit_rotation_below_cap_is_configuration_error() -> None:
+    extra = {
+        "egress_profiles": {"p1": {"proxy_url": "http://proxy.example:8080"}},
+        "rotate_egress": ["p1"],
+    }
+    with pytest.raises(ConfigurationError, match="rotate_egress"):
+        policy(max_level="http", **extra)
+    assert policy(max_level="proxy_rotation", **extra).rotate_egress == ("p1",)
