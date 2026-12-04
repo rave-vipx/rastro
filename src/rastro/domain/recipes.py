@@ -180,7 +180,7 @@ class CssRecipe(Recipe):
         expression = expression.removeprefix(DOCUMENT_PREFIX)
         if not re.search(rf"::(?:text(?:\({TEXT_INDEX}\))?|attr\([^)]+\))$", expression):
             raise ValueError(
-                "CSS field mappings must end in ::text or ::attr(name); ::text(N) picks the Nth text node"
+                "CSS field mappings must end in ::text or ::attr(name) (::text(N) too)"
             )
         if is_expand and re.search(r"::text\(\d+\)$", expression):
             raise ValueError("::text(N) cannot be combined with expand:")
