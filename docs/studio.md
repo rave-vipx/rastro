@@ -19,6 +19,14 @@ stderr: `{"error": "missing_extra", "message": ..., "location": null, "hint": "p
 'rastro-engine[studio]'"}`. The page is one HTML file plus a few scripts and one stylesheet shipped in the package;
 there is no build step.
 
+### List projects without a server
+
+`rastro studio --list --root path/to/jobs` prints the Projects view as JSON and exits 0
+without serving: `{"schema_version": 1, "root": ..., "projects": [...], "other_databases": [...],
+"truncated": false}`. A job that cannot load stays in the list with `health: "unknown"` and a
+`problem` message. A missing root exits 2. It needs no web dependencies, so it works without
+the studio extra.
+
 ### Ask AI (optional)
 
 Start Studio with a model to get **Ask AI** buttons:

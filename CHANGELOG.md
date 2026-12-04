@@ -4,7 +4,21 @@ All notable user-facing changes to Rastro are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](docs/stability.md). Versions before 0.6.0 were never published to a package registry.
 
-## [Unreleased]
+## [1.1.0] - 2026-12-03
+
+### Added
+
+- N49: `read_records` returns every origin's fields, provenance and observation times through `ReadRecord.observations` and `ReadOrigin`.
+- N50: declarative jobs can cap the acquisition ladder with `[acquisition] max_level`; the cap only lowers, never raises or grants acquisition levels.
+- N51: Mock Lab builds synthetic fixtures for `embedded_json` recipes.
+- N52: CSS fields support `::text(N)` to select the Nth non-blank text node.
+- N53: JSON `each` pointers accept 1-3 nested `*` segments and bounded key glob segments.
+- N54: nested mappings support `where` filters and bounded `reduce = "min" | "max" | "first" | "count"` operations.
+- N55: `rastro studio --list --root DIR` prints the Projects listing as JSON and exits.
+
+### Changed
+
+- N53: the `each` key-glob validation message now names the 1-3 wildcard and key-glob limits.
 
 ## [1.0.0] - 2026-11-24
 
@@ -426,7 +440,7 @@ Release candidate tagged on `main`; not published to a package registry. First R
 - The Ollama adapter disables thinking. Capable models no longer spend the output budget and deadline on hidden reasoning.
 - The decoding schema now requires `record_selector` for CSS proposals and forbids it for JSON-LD, matching recipe validation.
 
-[Unreleased]: https://github.com/rave-vipx/rastro/compare/v1.0.0...HEAD
+[1.1.0]: https://github.com/rave-vipx/rastro/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/rave-vipx/rastro/compare/v0.9.0...v1.0.0
 [0.9.0]: https://github.com/rave-vipx/rastro/compare/v0.7.0...v0.9.0
 [0.7.0]: https://github.com/rave-vipx/rastro/releases/tag/v0.7.0

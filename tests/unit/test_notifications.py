@@ -310,6 +310,8 @@ def test_https_connection_dials_the_checked_address_and_verifies_the_host(monkey
 def test_smtp_session_dials_the_checked_address(monkeypatch):
     dialed: list[tuple[str, int]] = []
     monkeypatch.setattr(notify_smtp.socket, "create_connection", lambda a, t: dialed.append(a))
+    # smtplib resolves the local hostname when it has no dot; keep the test offline.
+    monkeypatch.setattr(notify_smtp.socket, "getfqdn", lambda *a: "client.example")
     tls = FakeTLS()
     session = notify_smtp._PinnedSession("93.184.216.34", "ssl", tls, 5.0)  # type: ignore[arg-type]
     session._get_socket("smtp.example", 465, 5.0)

@@ -52,6 +52,15 @@ def test_relocation_recovers_moved_node_without_fetching_or_persisting(tmp_path,
     assert adapter.relocate(AFTER, RECIPE, snapshot, Limits()) == candidates
 
 
+def test_relocation_keeps_text_index_suffix():
+    recipe = CssRecipe(record_selector="article", fields={"title": "h2.old::text(2)"})
+    before = "<article><h2 class='old'>First<br>Second</h2></article>"
+    after = "<article><section><h2 class='new'>First<br>Second</h2></section></article>"
+    snapshot = successful_snapshot(before, recipe)
+    (candidate,) = ScraplingRelocation().relocate(after, recipe, snapshot, Limits())
+    assert candidate.recipe.fields["title"].endswith("::text(2)")
+
+
 def test_unchanged_template_yields_no_relocation_candidate():
     assert ScraplingRelocation().relocate(BEFORE, RECIPE, successful_snapshot(), Limits()) == ()
 

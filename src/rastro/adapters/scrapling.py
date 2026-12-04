@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from cssselect import SelectorError, parse
 from lxml.etree import LxmlError  # type: ignore[import-untyped]
 from scrapling.parser import Selector
@@ -50,8 +52,12 @@ def field_scope(expression: str, page: Selector, node: Selector) -> tuple[Select
     return node, expression
 
 
+_TEXT_INDEX = re.compile(r"::text\((\d+)\)$")
+
+
 def element_count(scope: Selector, selector: str) -> int:
     """Elements a selector list matches; pseudo-elements select values of their element."""
+    selector = _TEXT_INDEX.sub("::text", selector)
     count = 0
     seen: set[object] = set()
     for tree in parse(selector):
@@ -70,8 +76,17 @@ def _matches(scope: Selector, selector: str) -> tuple[int, list[str]]:
     """Element count and values. Blank text around nested markup is not evidence only
     when one element matched; an element holding only blank text yields "", and empty
     attributes stay ""."""
+    indexed = _TEXT_INDEX.search(selector)
+    if indexed:
+        selector = _TEXT_INDEX.sub("::text", selector)
     elements = element_count(scope, selector)
     values = [str(value) for value in scope.css(selector).getall()]
+    if indexed:
+        if elements != 1:
+            return elements, values  # ambiguous either way
+        nodes = [value.strip() for value in values if value.strip()]
+        position = int(indexed.group(1)) - 1
+        return elements, nodes[position : position + 1]
     if elements == 1 and "::text" in selector:
         values = [value for value in values if value.strip()] or values[:1]
     return elements, values

@@ -25,7 +25,8 @@ unchanged, and the job's credentials and cookies are never replaced. Both are ca
 produce explicit restrictions/deferred results and host cooldowns. Browser stealth mode uses Scrapling/Patchright browser
 fingerprints; Cloudflare solving additionally requires `solve_challenges = true`. Both
 are capabilities: the operator's own jobs use them, other input only with a grant (see
-the trust model below). Third-party CAPTCHA services and credentials in job files remain
+the trust model below). A job's `acquisition.max_level` caps every one of them, including the
+live page and MCP browser tools and explicit `rotate_egress`, whatever is granted. Third-party CAPTCHA services and credentials in job files remain
 forbidden. Robots checks apply unless the operator turns them off for a host or a job;
 exact host/public-IP restrictions remain mandatory. Browser and stealth modes use the same
 egress profiles and rotation as HTTP, under the same target checks: the destination is
@@ -97,6 +98,10 @@ request `page_actions`; the vocabulary also covers `proxy_rotation`, `impersonat
   `not_granted`, so the ladder never gives untrusted input a capability it was not granted.
   A robots.txt refusal never climbs. Proxy rotation is tried only with declared egress
   profiles and `--allow-egress`. Recipe memory keeps only the level name that last worked.
+- **Ladder cap.** `[acquisition] max_level` ([ADR 0041](docs/decisions/0041-job-ladder-cap.md))
+  is a per-job ceiling on the ladder. It only lowers: rungs above it are never built, a
+  remembered level above it is clamped, and a cap below the job's own level is a
+  configuration error. No bundle, recipe, Studio choice or operator grant raises or removes it.
 - **Solver plugins** are Python entry points in the `rastro.solvers` group of a package the
   operator installed. No job, recipe, bundle, registry entry, agent argument or model output
   can name, load or configure one. The ladder imports plugins only when it reaches that level

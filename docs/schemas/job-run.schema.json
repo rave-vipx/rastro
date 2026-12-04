@@ -1318,6 +1318,25 @@
           "title": "Members",
           "type": "object"
         },
+        "reduce": {
+          "anyOf": [
+            {
+              "enum": [
+                "first",
+                "min",
+                "max",
+                "count"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Collapse the items to one scalar: first, min, max or count.",
+          "title": "Reduce"
+        },
         "value": {
           "anyOf": [
             {
@@ -1332,6 +1351,31 @@
           "default": null,
           "description": "One scalar expression relative to each item; excludes members.",
           "title": "Value"
+        },
+        "where": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": "Keep items whose member expression equals the value exactly.",
+          "maxProperties": 8,
+          "title": "Where",
+          "type": "object"
         }
       },
       "required": [

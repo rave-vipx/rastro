@@ -23,7 +23,7 @@ WHOLE_DOCUMENT = ":root"  # one record: the page itself
 
 @dataclass(frozen=True, slots=True)
 class CssSelector:
-    """A field's CSS expression ending in ``::text`` or ``::attr(name)``.
+    """A field's CSS expression ending in ``::text``, ``::text(N)`` or ``::attr(name)``.
 
     Before validation, text is stripped of surrounding whitespace (NBSP included).
     Blank text in a field that does not accept ``None`` is a validation error, as in
