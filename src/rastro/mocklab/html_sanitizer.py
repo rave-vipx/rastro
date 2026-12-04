@@ -15,6 +15,7 @@ from html.parser import HTMLParser
 
 from rastro.domain.json import strict_json
 from rastro.mocklab.detectors import contains_secret, scrub_url
+from rastro.mocklab.errors import SanitizationError
 from rastro.mocklab.json_scrubber import scrub_json
 from rastro.mocklab.retention import RetentionPlan
 from rastro.mocklab.seeds import DeterministicStream
@@ -38,6 +39,7 @@ class _Rewriter(HTMLParser):
         self._raw: str | None = None
         self._script: list[str] = []
         self._jsonld_index = 0
+        self._kind: str | None = None
 
     def result(self) -> str:
         return "".join(self._out)
@@ -51,6 +53,7 @@ class _Rewriter(HTMLParser):
         if tag in {"script", "style"}:
             kind = dict(attrs).get("type") if tag == "script" else None
             self._raw = kind if kind == _JSONLD else "drop"
+            self._kind = tag
             self._script = []
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -66,7 +69,7 @@ class _Rewriter(HTMLParser):
         self._close_raw()
 
     def handle_data(self, data: str) -> None:
-        if self._raw == _JSONLD:
+        if self._raw == _JSONLD or (self._raw == "drop" and self._kind == "script"):
             self._script.append(data)
         elif self._raw is None:
             self._out.append(escape(self._text(data), quote=False))
@@ -76,6 +79,8 @@ class _Rewriter(HTMLParser):
         if self._raw == _JSONLD and self._script:
             self._out.append(self._jsonld("".join(self._script)))
             self._jsonld_index += 1
+        elif self._raw == "drop" and self._kind == "script":
+            self._out.append(self._embedded("".join(self._script), keep_other=False))
         self._raw = None
         self._script = []
 
@@ -83,7 +88,21 @@ class _Rewriter(HTMLParser):
         stripped = data.strip()
         if not stripped or stripped in self._plan.texts:
             return data
+        if stripped in self._plan.embedded:
+            return self._embedded(data)
         return self._stream.placeholder(data)
+
+    def _embedded(self, data: str, keep_other: bool = True) -> str:
+        """Scrub the selected embedded-JSON node; any other script or text is dropped."""
+        node = self._plan.embedded.get(data.strip())
+        if node is None:
+            return self._stream.placeholder(data) if keep_other else ""
+        try:
+            payload = strict_json(data)
+        except (ValueError, RecursionError):
+            raise SanitizationError("Embedded JSON fixtures require a valid JSON node") from None
+        scrubbed = scrub_json(payload, node.pointers, self._stream, structure=node.structure)
+        return json.dumps(scrubbed, ensure_ascii=False).replace("</", "<\\/")
 
     def _jsonld(self, data: str) -> str:
         retained = self._plan.jsonld_pointers
@@ -117,7 +136,9 @@ class _Rewriter(HTMLParser):
         # Extracted values were already checked by the retention plan.
         if value.strip() in self._plan.texts:
             return value
-        if tag == "script" and name == "type" and value == _JSONLD:
+        if value.strip() in self._plan.embedded:
+            return self._embedded(value)
+        if tag == "script" and name == "type" and value in {_JSONLD, "application/json"}:
             return value
         if name in _URL_ATTRIBUTES:
             return scrub_url(value, self._stream, self._plan.tokens)

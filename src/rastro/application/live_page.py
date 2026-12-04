@@ -26,7 +26,7 @@ from rastro.application.capability_gate import require, require_capabilities
 from rastro.application.destinations import permitted_url
 from rastro.application.network_recipes import collecting
 from rastro.application.robots_cache import robots_cache
-from rastro.domain.acquisition import AcquisitionError
+from rastro.domain.acquisition import AcquisitionError, check_cap
 from rastro.domain.capability_grants import Capability
 from rastro.domain.jobs import Job, UrlJobSource
 from rastro.domain.models import ConfigurationError, Limits, Outcome, Source
@@ -137,6 +137,8 @@ def _acquirer(
         }
     )
     policy = job.acquisition.model_copy(update={"render": mode, "browser": controls})
+    if policy.max_level:
+        check_cap(policy.floor_level, policy.max_level)  # a live page is capped like a run
     inner, transport, resolver = engine_parts(mode)
     renderer = _Evidence(inner)
     acquirer = BrowserAcquirer(policy, renderer=renderer, transport=transport, resolver=resolver)

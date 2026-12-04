@@ -60,7 +60,7 @@ def test_cost_policy_applies_to_nested_values(part: str) -> None:
         check_untrusted_recipe(css({"each": ".offer", part: mapping}))
 
 
-@pytest.mark.parametrize("each", ["/offers", "/offers/*/*", "1/offers/*"])
+@pytest.mark.parametrize("each", ["/offers", "/*/*/*/*", "1/offers/*"])
 def test_json_each_requires_one_absolute_wildcard(each: str) -> None:
     with pytest.raises(ValidationError):
         Recipe.model_validate(

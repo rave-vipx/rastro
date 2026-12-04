@@ -178,6 +178,7 @@ How URLs are fetched: allowed hosts, rendering, pacing, budgets. Docs: [acquisit
 | `acquisition.render` | string | `"http"` | `one of http, browser, stealth` | http fetches HTML; browser renders JavaScript; stealth needs the --allow-stealth grant. |
 | `acquisition.solve_challenges` | boolean | `false` |  | Let the stealth browser solve challenge pages. |
 | `acquisition.robots` | string | `"obey"` | `one of obey, ignore` | "ignore" neither fetches nor enforces robots.txt for this job: the operator asserts permission. Jobs from agent tools, bundles, registry recipes and model output need the robots_ignore grant. |
+| `acquisition.max_level` | string | - | `one of http, impersonation, browser, stealth, challenge, proxy_rotation, solver_plugin` | Highest acquisition ladder level this job may ever use (http, impersonation, browser, stealth, challenge, proxy_rotation, solver_plugin). It can only lower the ladder: no recipe, Studio choice or operator grant raises it. |
 | `acquisition.allow_http` | boolean | `false` |  | Allow plain http:// URLs (https only by default). |
 | `acquisition.session` | boolean | `false` |  | Keep cookies in memory across the requests of one job run. |
 | `acquisition.max_concurrency` | integer | `4` | `>= 1, <= 32` | Requests in flight at the same time. |
@@ -269,6 +270,8 @@ How records are found on a page; one of four strategies. Docs: [api.md#recipe-va
 | `recipe.fields.<name>.each` | string | required | `length >= 1, length <= 1024` | Relative CSS scope selector or absolute JSON pointer with one wildcard segment. |
 | `recipe.fields.<name>.members` | table of string | - | `keys <= 32` | Named scalar expressions relative to each item; excludes value. |
 | `recipe.fields.<name>.value` | string | - | `length >= 1, length <= 1024` | One scalar expression relative to each item; excludes members. |
+| `recipe.fields.<name>.where` | table of string or integer or number or boolean or null | - | `keys <= 8` | Keep items whose member expression equals the value exactly. |
+| `recipe.fields.<name>.reduce` | string | - | `one of first, min, max, count` | Collapse the items to one scalar: first, min, max or count. |
 | `recipe.version` | integer | `1` | `>= 1, <= 2147483647` | Recipe version number, kept in history and memory. |
 | `recipe.require_evidence` | boolean | `false` |  | Reject a record when a required field has no evidence. |
 | `recipe.fallbacks` | array of tables | `[]` | `items <= 3` | Up to 3 other recipes, tried in order when this one finds nothing. Same keys as `recipe`. |
@@ -988,6 +991,7 @@ Open the local Studio (needs rastro[studio]). Docs: [studio.md#install-and-start
 | --- | --- | --- | --- | --- |
 | `--root` | Path | `"."` |  | Workspace directory (default: cwd) |
 | `--port` | int | `8765` |  | Loopback port |
+| `--list` | flag | - |  | Print the Projects listing as JSON and exit, without serving |
 | `--model` | value | - |  | Model spec for Ask AI (default: RASTRO_MODEL); any provider works |
 | `--allow-remote` | flag | - |  | Allow sending page content to a non-loopback or hosted model |
 

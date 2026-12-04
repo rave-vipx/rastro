@@ -16,18 +16,32 @@ from pydantic import AwareDatetime, JsonValue
 
 from rastro.application.job_dataset import dataset_location, open_dataset
 from rastro.application.job_loader import load_job
-from rastro.domain.dataset import DatasetNotFoundError, StoredRecord
+from rastro.domain.dataset import DatasetNotFoundError, RecordOrigin, StoredRecord
 from rastro.domain.models import ConfigurationError, Evidence
 from rastro.domain.sources import Contract
 
 
+class ReadOrigin(Contract):
+    """What one source reported for a record, as ``rastro dataset export`` lists it."""
+
+    fields: dict[str, JsonValue]
+    provenance: dict[str, Evidence]
+    observed_at: AwareDatetime
+    first_observed_at: AwareDatetime
+    last_observed_at: AwareDatetime
+
+
 class ReadRecord(Contract):
-    """One stored record: merged fields, per-field provenance and every source it came from."""
+    """One stored record: merged fields, per-field provenance and every source it came from.
+
+    ``fields`` is the merged view; ``observations`` keeps what each source reported, by URL.
+    """
 
     key: str
     fields: dict[str, JsonValue]
     provenance: dict[str, Evidence]
     origins: tuple[str, ...]
+    observations: dict[str, ReadOrigin]
     first_observed_at: AwareDatetime
     last_observed_at: AwareDatetime
     uncertain_match: bool
@@ -106,6 +120,17 @@ def _cutoff(since: datetime | timedelta | None) -> datetime | None:
     return since
 
 
+def _read_origin(origin: RecordOrigin, selected: tuple[str, ...] | None) -> ReadOrigin:
+    names = [n for n in origin.fields if selected is None or n in selected]
+    return ReadOrigin(
+        fields={name: origin.fields[name] for name in names},
+        provenance={name: origin.provenance[name] for name in names},
+        observed_at=origin.observed_at,
+        first_observed_at=origin.first_observed_at,
+        last_observed_at=origin.last_observed_at,
+    )
+
+
 def _read(record: StoredRecord, selected: tuple[str, ...] | None) -> ReadRecord:
     names = [n for n in record.fields if selected is None or n in selected]
     return ReadRecord(
@@ -113,6 +138,9 @@ def _read(record: StoredRecord, selected: tuple[str, ...] | None) -> ReadRecord:
         fields={name: record.fields[name] for name in names},
         provenance={name: record.provenance[name] for name in names},
         origins=tuple(sorted(record.origins)),
+        observations={
+            url: _read_origin(record.origins[url], selected) for url in sorted(record.origins)
+        },
         first_observed_at=record.first_observed_at,
         last_observed_at=record.last_observed_at,
         uncertain_match=bool(record.uncertain_match),

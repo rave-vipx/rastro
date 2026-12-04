@@ -37,9 +37,11 @@ EXTRACT_CAPABILITIES: tuple[Capability, ...] = (
     Capability(
         task="Control fetching, limits and region from Python",
         use="`Rastro.web(AcquisitionPolicy(allowed_hosts=...))`, then "
-        "`engine.extract(source=Source(url=...))`",
+        "`engine.extract(source=Source(url=...))`; jobs can set "
+        '`[acquisition] max_level = "impersonation"` to cap the acquisition ladder',
         python=_names("Rastro AcquisitionPolicy Source Limits EgressProfile RegionalContext"),
-        limits="Allowlisted hosts, robots.txt, pacing, DNS/SSRF checks and request budgets",
+        limits="Allowlisted hosts, robots.txt, pacing, DNS/SSRF checks and request budgets; "
+        "`max_level` only lowers the ladder and can never be raised by a recipe or bundle",
         instead_of="your own HTTP client, retry loop or robots.txt check",
         docs="docs/acquisition.md#extract-a-url",
     ),
@@ -102,11 +104,15 @@ EXTRACT_CAPABILITIES: tuple[Capability, ...] = (
     Capability(
         task="Extract lists and nested objects as typed fields",
         use='`[[fields]]` with `type = "list"` or `"object"` (`items`, `members`), or a '
-        "recipe `NestedMapping` for repeated child elements; `null_values` turns placeholders "
+        "recipe `NestedMapping` for repeated child elements; JSON `each` pointers allow 1-3 "
+        "`*` segments plus a key glob such as `W00*vTIMES`, and nested mappings can use "
+        '`where` with `reduce = "min" | "max" | "first" | "count"`; '
+        "`::text(N)` picks the Nth non-blank text node; `null_values` turns placeholders "
         "such as `n/a` into explicit missing values",
         python=_names("ListField ObjectField ScalarField NestedMapping"),
-        limits="Depth and item counts are capped; a bad part is an issue on that field, "
-        "never a silently shortened list",
+        limits="Depth, wildcard, text-index and item counts are capped; `where` is type-strict "
+        "and reductions stay bounded; a bad part is an issue on that field, never a silently "
+        "shortened list",
         instead_of="post-processing joined strings into lists or flattening nested data yourself",
         docs="docs/fields.md#lists-and-objects",
     ),
@@ -123,9 +129,10 @@ EXTRACT_CAPABILITIES: tuple[Capability, ...] = (
     Capability(
         task="Read stored records back, with provenance",
         use="`rastro.read_records(job_path)` returns a `DatasetRead` of validated `ReadRecord` "
-        "models with per-field evidence and source origins; `rastro dataset export` does "
+        "models with per-field evidence and source origins, plus `observations` per origin; "
+        "`rastro dataset export` does "
         "the same from the shell",
-        python=_names("read_records DatasetRead ReadRecord"),
+        python=_names("read_records DatasetRead ReadRecord ReadOrigin"),
         limits="Read only; records are third-party data and the result says so",
         instead_of="opening the SQLite file or your own export script",
         docs="docs/reading-results.md#from-python",

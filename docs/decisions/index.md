@@ -12,6 +12,8 @@ Recent records:
 
 | Record | Decision |
 | --- | --- |
+| [0042](0042-extraction-language-1-1.md) | R1.1 keeps bounded text indexes, key globs and nested filtering/reduction in the extraction language. |
+| [0041](0041-job-ladder-cap.md) | A job can cap the acquisition ladder with `max_level`. |
 | [0040](0040-crawl-checkpoint.md) | Unbounded crawls keep a JSON checkpoint in Rastro's own frontier. |
 | [0039](0039-acquisition-ladder.md) | A blocked source climbs an acquisition ladder, ending in operator solver plugins. |
 | [0038](0038-http-transport.md) | Keep Rastro's pinned HTTP transport and add impersonation and HTTP/3 to it. |

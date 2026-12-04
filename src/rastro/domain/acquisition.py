@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Any, Literal, Self
+from typing import Any, Literal, Self, get_args
 from urllib.parse import urlsplit
 
 from pydantic import (
@@ -18,7 +18,8 @@ from rastro.domain.acquisition_auth import AcquisitionAuth, NetworkGrants
 from rastro.domain.acquisition_base import ENVIRONMENT_NAME, RedactedContract, exact_host
 from rastro.domain.browser_controls import BrowserControls, HostLimits, HttpOptions
 from rastro.domain.models import EGRESS_NAME, Outcome
-from rastro.domain.source_notes import BlockedHint, HttpVersion, RenderMode
+from rastro.domain.source_notes import BlockedHint, HttpVersion, LadderLevel, RenderMode
+from rastro.domain.sources import ConfigurationError
 
 
 class EgressProfile(RedactedContract):
@@ -63,6 +64,10 @@ class EgressProfile(RedactedContract):
         return self
 
 
+LADDER_LEVELS: tuple[LadderLevel, ...] = get_args(LadderLevel.__value__)
+"""Every acquisition ladder level, from plain HTTP to an operator solver plugin."""
+
+
 class AcquisitionPolicy(RedactedContract):
     """An exact host allowlist asserts the caller's permission to acquire a source."""
 
@@ -75,6 +80,13 @@ class AcquisitionPolicy(RedactedContract):
         description='"ignore" neither fetches nor enforces robots.txt for this job: the '
         "operator asserts permission. Jobs from agent tools, bundles, registry recipes and "
         "model output need the robots_ignore grant.",
+    )
+    max_level: LadderLevel | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Highest acquisition ladder level this job may ever use (http, "
+        "impersonation, browser, stealth, challenge, proxy_rotation, solver_plugin). It "
+        "can only lower the ladder: no recipe, Studio choice or operator grant raises it.",
     )
     allow_http: bool = False
     session: bool = False
@@ -175,10 +187,43 @@ class AcquisitionPolicy(RedactedContract):
         return self
 
     @model_validator(mode="after")
+    def check_max_level(self) -> Self:
+        if self.max_level is not None:
+            check_cap(self.floor_level, self.max_level)
+            if self.rotate_egress and LADDER_LEVELS.index(self.max_level) < LADDER_LEVELS.index(
+                "proxy_rotation"
+            ):
+                raise ConfigurationError(
+                    "acquisition.rotate_egress needs proxy_rotation but max_level is "
+                    f'"{self.max_level}": raise max_level to "proxy_rotation" or '
+                    "remove rotate_egress"
+                )
+        return self
+
+    @property
+    def floor_level(self) -> LadderLevel:
+        """The level the job's own policy already asks for; its own proxy rotation is kept
+        on every level, so it does not raise the floor."""
+        if self.render == "stealth":
+            return "challenge" if self.solve_challenges else "stealth"
+        if self.render == "browser":
+            return "browser"
+        return "impersonation" if self.http.impersonate != "off" else "http"
+
+    @model_validator(mode="after")
     def check_timeouts(self) -> Self:
         if self.request_timeout_seconds > self.operation_timeout_seconds:
             raise ValueError("Request timeout must not exceed the operation timeout")
         return self
+
+
+def check_cap(floor: LadderLevel, cap: LadderLevel) -> None:
+    """Refuse a ``max_level`` below what the job's own settings already ask for."""
+    if LADDER_LEVELS.index(cap) < LADDER_LEVELS.index(floor):
+        raise ConfigurationError(
+            f'acquisition.max_level "{cap}" is below the job\'s own level "{floor}": raise '
+            f'max_level to "{floor}" or lower render, solve_challenges or http.impersonate'
+        )
 
 
 @dataclass(frozen=True)
