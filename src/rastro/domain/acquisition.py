@@ -190,6 +190,14 @@ class AcquisitionPolicy(RedactedContract):
     def check_max_level(self) -> Self:
         if self.max_level is not None:
             check_cap(self.floor_level, self.max_level)
+            if self.rotate_egress and LADDER_LEVELS.index(self.max_level) < LADDER_LEVELS.index(
+                "proxy_rotation"
+            ):
+                raise ConfigurationError(
+                    "acquisition.rotate_egress needs proxy_rotation but max_level is "
+                    f'"{self.max_level}": raise max_level to "proxy_rotation" or '
+                    "remove rotate_egress"
+                )
         return self
 
     @property

@@ -22,7 +22,9 @@ so it can only lower what the ladder does:
   when a per-source `render` lifts the floor. It is never a silent downgrade.
 - The cap is part of the job's policy, so every rung inherits it. A recipe bundle, a Studio
   per-site choice or an operator grant cannot raise or remove it: grants are checked per
-  rung, and a rung above the cap does not exist to be granted.
+  rung, and a rung above the cap does not exist to be granted. The cap also covers the live page (MCP
+  browser tools, `rastro shell`), which refuses a render above it, and a job's explicit
+  `rotate_egress` with a cap below `proxy_rotation` is a `ConfigurationError` at validation.
 
 ## Consequences
 
