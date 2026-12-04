@@ -25,7 +25,8 @@ unchanged, and the job's credentials and cookies are never replaced. Both are ca
 produce explicit restrictions/deferred results and host cooldowns. Browser stealth mode uses Scrapling/Patchright browser
 fingerprints; Cloudflare solving additionally requires `solve_challenges = true`. Both
 are capabilities: the operator's own jobs use them, other input only with a grant (see
-the trust model below). Third-party CAPTCHA services and credentials in job files remain
+the trust model below). A job's `acquisition.max_level` caps every one of them, including the
+live page and MCP browser tools and explicit `rotate_egress`, whatever is granted. Third-party CAPTCHA services and credentials in job files remain
 forbidden. Robots checks apply unless the operator turns them off for a host or a job;
 exact host/public-IP restrictions remain mandatory. Browser and stealth modes use the same
 egress profiles and rotation as HTTP, under the same target checks: the destination is
