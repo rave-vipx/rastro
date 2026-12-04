@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from rastro.domain.json import MISSING, expand_pointer, resolve_pointer
 from rastro.domain.models import Issue, Limits
+from rastro.domain.nested_reduce import filter_items, reduce_values
 from rastro.domain.recipes import FieldMapping, NestedMapping
 
 __all__ = ["extract_json_field"]
@@ -22,14 +23,26 @@ def extract_json_field(
     if not isinstance(mapping, NestedMapping):
         raise TypeError("extract_json_field reads nested mappings only")
     elements = _elements(item, mapping.each, limits)
+    if mapping.where:
+        elements = filter_items(
+            elements, mapping.where, lambda e, k: _read(e[0], k, e[1], limits, keep=True)
+        )
     if not elements:
-        return MISSING, ()
+        return (0, ()) if mapping.reduce == "count" else (MISSING, ())
     issues: tuple[Issue, ...] = ()
     if len(elements) > limits.max_records:
         elements = elements[: limits.max_records]
         issues = (Issue(code="extraction_limit", record_index=record_index, field=field),)
+    if mapping.reduce == "count":
+        return len(elements), issues
     if mapping.value is not None:
-        return [_read(e, mapping.value, parents, limits) for e, parents in elements], issues
+        values = [_read(e, mapping.value, parents, limits) for e, parents in elements]
+        if mapping.reduce is None:
+            return values, issues
+        result, valid = reduce_values(values, mapping.reduce)
+        if not valid:
+            issues += (Issue(code="invalid_value", record_index=record_index, field=field),)
+        return result, issues
     return [
         {
             name: _read(e, expression, parents, limits)
@@ -39,9 +52,16 @@ def extract_json_field(
     ], issues
 
 
-def _read(element: object, expression: str, parents: tuple[object, ...], limits: Limits) -> object:
+def _read(
+    element: object,
+    expression: str,
+    parents: tuple[object, ...],
+    limits: Limits,
+    *,
+    keep: bool = False,
+) -> object:
     value = resolve_pointer(element, expression, parents=parents, max_records=limits.max_json_nodes)
-    return None if value is MISSING else value
+    return value if keep or value is not MISSING else None
 
 
 def _elements(item: object, each: str, limits: Limits) -> list[tuple[object, tuple[object, ...]]]:
