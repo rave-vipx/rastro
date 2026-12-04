@@ -4,7 +4,7 @@ All notable user-facing changes to Rastro are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](docs/stability.md). Versions before 0.6.0 were never published to a package registry.
 
-## [Unreleased]
+## [1.1.0] - 2026-12-03
 
 ### Added
 
@@ -440,7 +440,7 @@ Release candidate tagged on `main`; not published to a package registry. First R
 - The Ollama adapter disables thinking. Capable models no longer spend the output budget and deadline on hidden reasoning.
 - The decoding schema now requires `record_selector` for CSS proposals and forbids it for JSON-LD, matching recipe validation.
 
-[Unreleased]: https://github.com/rave-vipx/rastro/compare/v1.0.0...HEAD
+[1.1.0]: https://github.com/rave-vipx/rastro/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/rave-vipx/rastro/compare/v0.9.0...v1.0.0
 [0.9.0]: https://github.com/rave-vipx/rastro/compare/v0.7.0...v0.9.0
 [0.7.0]: https://github.com/rave-vipx/rastro/releases/tag/v0.7.0
