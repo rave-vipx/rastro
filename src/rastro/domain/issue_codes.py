@@ -57,6 +57,7 @@ ISSUE_CODES = frozenset(
         "invalid_robots",
         "invalid_text",
         "invalid_url",
+        "invalid_value",
         "ladder_exhausted",
         "link_group_refused",
         "list_item_dropped",

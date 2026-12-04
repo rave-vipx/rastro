@@ -7,6 +7,7 @@ from typing import Annotated, Self
 from pydantic import Field, model_validator
 
 from rastro.domain.json import POINTER, RELATIVE_POINTER
+from rastro.domain.nested_reduce import Reduce, Scalar
 from rastro.domain.sources import ConfigurationError, Contract
 
 MAX_POINTERS = 4  # JSON-LD fields may list 1..4 fallback pointers
@@ -35,10 +36,22 @@ class NestedMapping(Contract):
         description="One scalar expression relative to each item; excludes members.",
     )
 
+    where: dict[str, Scalar] = Field(
+        default_factory=dict,
+        max_length=8,
+        description="Keep items whose member expression equals the value exactly.",
+    )
+    reduce: Reduce | None = Field(
+        default=None,
+        description="Collapse the items to one scalar: first, min, max or count.",
+    )
+
     @model_validator(mode="after")
     def check_shape(self) -> Self:
         if bool(self.members) == (self.value is not None):
             raise ValueError("Nested mappings require exactly one of members or value")
+        if self.reduce not in (None, "count") and self.value is None:
+            raise ValueError("reduce first, min and max require value, not members")
         return self
 
 
