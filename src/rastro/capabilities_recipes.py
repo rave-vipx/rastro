@@ -102,7 +102,8 @@ RECIPES_CAPABILITIES: tuple[Capability, ...] = (
     ),
     Capability(
         task="Test recipes offline against synthetic page changes",
-        use="Mock Lab: `build_fixture`, `verify_fixture`, `load_fixture`",
+        use="Mock Lab: `build_fixture`, `verify_fixture`, `load_fixture`; fixtures cover "
+        "`embedded_json` recipes as synthetic HTML or scripts",
         python=_names(
             "build_fixture verify_fixture load_fixture FixtureBundle SyntheticLabel "
             "MockLabError SanitizationError"

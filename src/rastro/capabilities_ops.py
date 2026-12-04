@@ -56,7 +56,7 @@ OPS_CAPABILITIES: tuple[Capability, ...] = (
         task="Give a person a local UI",
         use="`rastro studio --root DIR`: projects are jobs with a dataset; paste a URL, name "
         "fields, preview, load, see results with provenance, repair",
-        cli=("rastro studio",),
+        cli=("rastro studio", "rastro studio --list"),
         limits="`studio` extra; loopback only",
         instead_of="building your own admin page for scrapers",
         docs="docs/studio.md",

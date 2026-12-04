@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -129,3 +130,91 @@ def test_csv_flattens_nested_documented(job, capsys):
     assert rows[0]["slug"] == "a"
     assert main(["dataset", "export", str(job.parent / "parties.sqlite")]) == 0
     assert '"tier": "general"' in capsys.readouterr().out  # JSON stays native
+
+
+OBS_JOB = """
+format_version = 1
+[recipe]
+strategy = "css"
+record_selector = ".party"
+[recipe.fields]
+id = ".id::text"
+[[fields]]
+name = "id"
+type = "string"
+[[fields]]
+name = "url"
+type = "string"
+[[fields]]
+name = "title"
+type = "string"
+[[fields]]
+name = "starts_at"
+type = "string"
+[[fields]]
+name = "category"
+type = "string"
+required = false
+[[fields]]
+name = "venue"
+type = "string"
+required = false
+[[fields]]
+name = "price_from"
+type = "string"
+required = false
+[[sources]]
+url = "https://parties.example/listing"
+[acquisition]
+allowed_hosts = ["parties.example", "tickets.example"]
+[dataset]
+name = "events"
+path = "events.sqlite"
+identity = ["id"]
+"""
+T1 = datetime(2026, 5, 1, 10, tzinfo=UTC)
+T2 = datetime(2026, 5, 2, 10, tzinfo=UTC)
+DETAIL = "https://tickets.example/detail"
+
+
+@pytest.fixture
+def obs_job(tmp_path: Path) -> Path:
+    path = tmp_path / "job.toml"
+    path.write_text(OBS_JOB, encoding="utf-8")
+    base = {"id": "e1", "url": "https://x.example/e1", "title": "Noche", "starts_at": "2026-06-01"}
+    rastro.load_records(path, [{**base, "category": "club"}], source_url=LISTING, observed_at=T1)
+    extra = {"venue": "Sala", "price_from": "10"}
+    rastro.load_records(path, [{**base, **extra}], source_url=DETAIL, observed_at=T2)
+    return path
+
+
+def test_read_records_keeps_each_origin(obs_job):
+    (record,) = read_records(obs_job).records
+    assert list(record.observations) == [LISTING, DETAIL]
+    listing, detail = record.observations[LISTING], record.observations[DETAIL]
+    assert listing.fields["category"] == "club"
+    assert listing.observed_at == T1
+    assert "venue" not in listing.fields
+    assert detail.fields["venue"] == "Sala"
+    assert set(listing.provenance) == set(listing.fields)
+    assert record.fields["venue"] == "Sala"
+    assert record.origins == (LISTING, DETAIL)
+
+
+def test_read_records_fields_narrow_observations(obs_job):
+    (record,) = read_records(obs_job, fields=["title"]).records
+    for observation in record.observations.values():
+        assert set(observation.fields) == {"title"}
+        assert set(observation.provenance) == {"title"}
+
+
+def test_read_records_matches_dataset_export(obs_job, capsys):
+    assert main(["dataset", "export", str(obs_job.parent / "events.sqlite")]) == 0
+    (exported,) = json.loads(capsys.readouterr().out)["records"]
+    (record,) = read_records(obs_job).records
+    got = record.model_dump(mode="json")["observations"]
+    assert set(got) == set(exported["origins"])
+    for url, origin in exported["origins"].items():
+        for name in ("fields", "provenance", "observed_at", "first_observed_at"):
+            assert got[url][name] == origin[name]
+        assert got[url]["last_observed_at"] == origin["last_observed_at"]

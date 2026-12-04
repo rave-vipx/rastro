@@ -27,7 +27,7 @@ from rastro.domain.sources import ConfigurationError
 MAX_ALTERNATIVES = 8  # comma-separated selectors in one list
 MAX_COMPOUNDS = 8  # compound selectors chained by descendant or child combinators
 MAX_NESTING = 2  # parenthesized pseudo-class depth, as in :not(:is(.a))
-_PSEUDO_ELEMENT = re.compile(r"::(?:text|attr\([^)]*\))$")
+_PSEUDO_ELEMENT = re.compile(r"::(?:text(?:\(\d+\))?|attr\([^)]*\))$")
 
 
 def _refuse(rule: str) -> ConfigurationError:

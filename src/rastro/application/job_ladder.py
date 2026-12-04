@@ -95,7 +95,7 @@ class JobLadder:
         stored = self._stored(key)
         level = stored.metadata.start_level if stored else None
         runs = stored.metadata.level_runs if stored else 0
-        start, probe = start_plan(floor, level, runs)
+        start, probe = start_plan(floor, level, runs, policy.max_level)
         rungs = ladder_rungs(
             policy, html=item.representation == "html", rotate=self.rotate, solvers=self._solvers
         )
