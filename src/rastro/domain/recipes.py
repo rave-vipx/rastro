@@ -46,6 +46,7 @@ __all__ = [
 
 DOCUMENT_PREFIX = "document:"  # CSS field evaluated against the page root, not the record
 EXPAND_PREFIX = "expand:"  # CSS field whose every match becomes its own record
+TEXT_INDEX = r"(?:[1-9]|[12][0-9]|3[0-2])"  # ::text(N): Nth non-blank text node, 1..32
 MAX_ITEM_TYPES = 8  # JSON-LD item_type may list 1..8 accepted types
 ItemType = Annotated[str, Field(min_length=1, max_length=256)]
 
@@ -171,13 +172,18 @@ class CssRecipe(Recipe):
 
     @staticmethod
     def check_expression(expression: str) -> None:
-        if expression.startswith(EXPAND_PREFIX):
+        is_expand = expression.startswith(EXPAND_PREFIX)
+        if is_expand:
             expression = expression.removeprefix(EXPAND_PREFIX)
             if expression.startswith(DOCUMENT_PREFIX):
                 raise ValueError("expand: cannot be combined with document:")
         expression = expression.removeprefix(DOCUMENT_PREFIX)
-        if not re.search(r"::(?:text|attr\([^)]+\))$", expression):
-            raise ValueError("CSS field mappings must end in ::text or ::attr(name)")
+        if not re.search(rf"::(?:text(?:\({TEXT_INDEX}\))?|attr\([^)]+\))$", expression):
+            raise ValueError(
+                "CSS field mappings must end in ::text or ::attr(name) (::text(N) too)"
+            )
+        if is_expand and re.search(r"::text\(\d+\)$", expression):
+            raise ValueError("::text(N) cannot be combined with expand:")
 
 
 class JsonLdRecipe(Recipe):
