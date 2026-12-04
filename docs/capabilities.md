@@ -17,9 +17,9 @@ What Rastro already does, for people and for AI coding agents. Use these before 
 
 ### Control fetching, limits and region from Python
 
-- **Use:** `Rastro.web(AcquisitionPolicy(allowed_hosts=...))`, then `engine.extract(source=Source(url=...))`
+- **Use:** `Rastro.web(AcquisitionPolicy(allowed_hosts=...))`, then `engine.extract(source=Source(url=...))`; jobs can set `[acquisition] max_level = "impersonation"` to cap the acquisition ladder
 - **Python:** `Rastro`, `AcquisitionPolicy`, `Source`, `Limits`, `EgressProfile`, `RegionalContext`
-- **Limits:** Allowlisted hosts, robots.txt, pacing, DNS/SSRF checks and request budgets
+- **Limits:** Allowlisted hosts, robots.txt, pacing, DNS/SSRF checks and request budgets; `max_level` only lowers the ladder and can never be raised by a recipe or bundle
 - **Do not build:** your own HTTP client, retry loop or robots.txt check
 - **Docs:** [acquisition.md#extract-a-url](acquisition.md#extract-a-url)
 
@@ -60,9 +60,9 @@ What Rastro already does, for people and for AI coding agents. Use these before 
 
 ### Extract lists and nested objects as typed fields
 
-- **Use:** `[[fields]]` with `type = "list"` or `"object"` (`items`, `members`), or a recipe `NestedMapping` for repeated child elements; `null_values` turns placeholders such as `n/a` into explicit missing values
+- **Use:** `[[fields]]` with `type = "list"` or `"object"` (`items`, `members`), or a recipe `NestedMapping` for repeated child elements; JSON `each` pointers allow 1-3 `*` segments plus a key glob such as `W00*vTIMES`, and nested mappings can use `where` with `reduce = "min" | "max" | "first" | "count"`; `::text(N)` picks the Nth non-blank text node; `null_values` turns placeholders such as `n/a` into explicit missing values
 - **Python:** `ListField`, `ObjectField`, `ScalarField`, `NestedMapping`
-- **Limits:** Depth and item counts are capped; a bad part is an issue on that field, never a silently shortened list
+- **Limits:** Depth, wildcard, text-index and item counts are capped; `where` is type-strict and reductions stay bounded; a bad part is an issue on that field, never a silently shortened list
 - **Do not build:** post-processing joined strings into lists or flattening nested data yourself
 - **Docs:** [fields.md#lists-and-objects](fields.md#lists-and-objects)
 
@@ -76,8 +76,8 @@ What Rastro already does, for people and for AI coding agents. Use these before 
 
 ### Read stored records back, with provenance
 
-- **Use:** `rastro.read_records(job_path)` returns a `DatasetRead` of validated `ReadRecord` models with per-field evidence and source origins; `rastro dataset export` does the same from the shell
-- **Python:** `read_records`, `DatasetRead`, `ReadRecord`
+- **Use:** `rastro.read_records(job_path)` returns a `DatasetRead` of validated `ReadRecord` models with per-field evidence and source origins, plus `observations` per origin; `rastro dataset export` does the same from the shell
+- **Python:** `read_records`, `DatasetRead`, `ReadRecord`, `ReadOrigin`
 - **Limits:** Read only; records are third-party data and the result says so
 - **Do not build:** opening the SQLite file or your own export script
 - **Docs:** [reading-results.md#from-python](reading-results.md#from-python)
@@ -262,7 +262,7 @@ What Rastro already does, for people and for AI coding agents. Use these before 
 
 ### Test recipes offline against synthetic page changes
 
-- **Use:** Mock Lab: `build_fixture`, `verify_fixture`, `load_fixture`
+- **Use:** Mock Lab: `build_fixture`, `verify_fixture`, `load_fixture`; fixtures cover `embedded_json` recipes as synthetic HTML or scripts
 - **Python:** `build_fixture`, `verify_fixture`, `load_fixture`, `FixtureBundle`, `SyntheticLabel`, `MockLabError`, `SanitizationError`
 - **Do not build:** committing captured third-party pages as test fixtures
 - **Docs:** [mock-lab.md](mock-lab.md)
@@ -270,7 +270,7 @@ What Rastro already does, for people and for AI coding agents. Use these before 
 ### Give a person a local UI
 
 - **Use:** `rastro studio --root DIR`: projects are jobs with a dataset; paste a URL, name fields, preview, load, see results with provenance, repair
-- **CLI:** `rastro studio`
+- **CLI:** `rastro studio`, `rastro studio --list`
 - **Limits:** `studio` extra; loopback only
 - **Do not build:** building your own admin page for scrapers
 - **Docs:** [studio.md](studio.md)

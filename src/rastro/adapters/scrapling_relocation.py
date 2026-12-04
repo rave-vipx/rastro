@@ -41,7 +41,10 @@ from rastro.domain.repair import (
     recipe_digest,
 )
 
-_SUFFIX = re.compile(r"(.*?)(::(?:text|attr\([^)]+\)))$", re.DOTALL)
+_SUFFIX = re.compile(
+    r"(.*?)(::(?:text(?:\((?:[1-9]|[12][0-9]|3[0-2])\))?|attr\([^)]+\)))$",
+    re.DOTALL,
+)
 
 
 class ScraplingRelocation:

@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- N49: `read_records` returns every origin's fields, provenance and observation times through `ReadRecord.observations` and `ReadOrigin`.
+- N50: declarative jobs can cap the acquisition ladder with `[acquisition] max_level`; the cap only lowers, never raises or grants acquisition levels.
+- N51: Mock Lab builds synthetic fixtures for `embedded_json` recipes.
+- N52: CSS fields support `::text(N)` to select the Nth non-blank text node.
+- N53: JSON `each` pointers accept 1-3 nested `*` segments and bounded key glob segments.
+- N54: nested mappings support `where` filters and bounded `reduce = "min" | "max" | "first" | "count"` operations.
+- N55: `rastro studio --list --root DIR` prints the Projects listing as JSON and exits.
+
+### Changed
+
+- N53: the `each` key-glob validation message now names the 1-3 wildcard and key-glob limits.
+
 ## [1.0.0] - 2026-11-24
 
 First stable release. The public Python names, the job file format, the run report schema and the CLI exit codes are frozen under the policy in `docs/stability.md`.

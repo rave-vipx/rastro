@@ -21,6 +21,8 @@
 Rastro is a Python scraping library where AI does the hard part once and a stored recipe
 does the rest.
 
+See the [Studio guide](https://github.com/rave-vipx/rastro/blob/main/docs/studio.md) for the local browser interface.
+
 **AI writes the scraper once, recipes keep it running.**
 
 ## The recipe loop
@@ -69,8 +71,7 @@ when it stops working:
   <img src="https://raw.githubusercontent.com/rave-vipx/rastro/main/docs/assets/studio-sites.png" alt="Studio's sites view for a synthetic agenda: five sources, two up to date, two needing a look, one not working with Retry and Fix this site buttons." width="100%">
 </p>
 
-See the [Studio guide](https://rave-vipx.github.io/rastro/studio/). The screenshots use
-synthetic `.example` sites.
+The screenshots use synthetic `.example` sites.
 
 ### The same from Python
 

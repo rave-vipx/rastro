@@ -125,7 +125,7 @@ from rastro.mocklab import (
 from rastro.model_factory import model
 from rastro.ports.model import ModelPort
 from rastro.ports.recipes import RecipeLifecycle, RecipeRepository
-from rastro.read_api import DatasetRead, ReadRecord, read_records
+from rastro.read_api import DatasetRead, ReadOrigin, ReadRecord, read_records
 from rastro.records_api import load_records
 from rastro.scrape import scrape, scrape_async
 
@@ -215,6 +215,7 @@ __all__ = [
     "Outcome",
     "Rastro",
     "RastroError",
+    "ReadOrigin",
     "ReadRecord",
     "Recipe",
     "RecipeAttempt",

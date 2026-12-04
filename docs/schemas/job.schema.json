@@ -106,6 +106,18 @@
           "title": "Max Concurrency",
           "type": "integer"
         },
+        "max_level": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LadderLevel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Highest acquisition ladder level this job may ever use (http, impersonation, browser, stealth, challenge, proxy_rotation, solver_plugin). It can only lower the ladder: no recipe, Studio choice or operator grant raises it."
+        },
         "max_redirects": {
           "default": 5,
           "maximum": 10,
@@ -1771,6 +1783,18 @@
       "title": "JsonRecipe",
       "type": "object"
     },
+    "LadderLevel": {
+      "enum": [
+        "http",
+        "impersonation",
+        "browser",
+        "stealth",
+        "challenge",
+        "proxy_rotation",
+        "solver_plugin"
+      ],
+      "type": "string"
+    },
     "Limits": {
       "additionalProperties": false,
       "properties": {
@@ -1949,6 +1973,25 @@
           "title": "Members",
           "type": "object"
         },
+        "reduce": {
+          "anyOf": [
+            {
+              "enum": [
+                "first",
+                "min",
+                "max",
+                "count"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Collapse the items to one scalar: first, min, max or count.",
+          "title": "Reduce"
+        },
         "value": {
           "anyOf": [
             {
@@ -1963,6 +2006,31 @@
           "default": null,
           "description": "One scalar expression relative to each item; excludes members.",
           "title": "Value"
+        },
+        "where": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": "Keep items whose member expression equals the value exactly.",
+          "maxProperties": 8,
+          "title": "Where",
+          "type": "object"
         }
       },
       "required": [
