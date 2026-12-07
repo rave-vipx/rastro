@@ -17,6 +17,7 @@ from rastro.application.browser_policy import cdp_endpoint, profile_directory
 from rastro.application.browser_proxy import BROWSER_PROXY
 from rastro.application.http_policy import USER_AGENT
 from rastro.domain.acquisition import AcquisitionPolicy, AcquisitionResult, PinnedTarget
+from rastro.domain.models import ConfigurationError
 
 __all__ = ["load_page", "open_context"]
 
@@ -26,13 +27,19 @@ async def open_context(
     driver: Any,
     targets: tuple[PinnedTarget, ...],
     policy: AcquisitionPolicy,
+    *,
+    headed: bool = False,
 ) -> Any:
     """One locked-down context: a remote browser, a persistent profile or a fresh launch.
+
+    ``headed`` shows the window of a persistent profile (the login checkpoint only).
 
     Closing is registered on ``stack``. The grants for the remote and profile paths were
     checked before any renderer existed.
     """
     controls = policy.browser
+    if headed and (controls.cdp_url_env or controls.real_chrome):
+        raise ConfigurationError("A headed login uses only Rastro's own pinned Chromium profile")
     options: dict[str, Any] = {
         "user_agent": USER_AGENT,
         "accept_downloads": False,
@@ -49,6 +56,7 @@ async def open_context(
         launch["channel"] = "chrome"
     if controls.session_profile is not None:
         directory = profile_directory(controls.session_profile)
+        launch = {**launch, **({"headless": False} if headed else {})}
         context = await driver.chromium.launch_persistent_context(
             str(directory), **launch, **options
         )

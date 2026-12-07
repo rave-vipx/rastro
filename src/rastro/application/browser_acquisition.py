@@ -24,6 +24,7 @@ from rastro.application.browser_scroll_step import scroll_step
 from rastro.application.browser_sessions import SOURCE_SESSIONS
 from rastro.application.capability_gate import policy_capabilities, require
 from rastro.application.destinations import permitted_url, pin_destination
+from rastro.application.human_checkpoint import ensure_checkpoint, validate_checkpoint
 from rastro.application.network_recipes import acquire_captured, record_captured
 from rastro.application.operator_trust import current_trust
 from rastro.domain.acquisition import (
@@ -54,6 +55,7 @@ class BrowserAcquirer(WebAcquirer):
     ):
         # First, before the renderer is looked at: no grant, no stealth browser (ADR 0037).
         require(policy_capabilities(policy), allow_stealth=allow_stealth)
+        validate_checkpoint(policy)
         if policy.auth:
             raise ConfigurationError("auth headers are HTTP-engine only")
         super().__init__(
@@ -148,6 +150,7 @@ class BrowserAcquirer(WebAcquirer):
     ) -> AcquisitionResult:
         """Render under what is left of the shared budget, charging what the browser did."""
         policy = page_policy(operation.policy, url)
+        await ensure_checkpoint(policy, url)  # a human login first, or needs_human
         allowance = self.policy.max_requests - operation.requests + 1
         scope = PAGINATION_SCOPE.get()
         if scope is not None:  # the navigation is already charged: it stays inside the allowance

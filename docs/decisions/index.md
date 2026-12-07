@@ -12,6 +12,7 @@ Recent records:
 
 | Record | Decision |
 | --- | --- |
+| [0047](0047-human-login-checkpoint.md) | A human login checkpoint fills the persistent browser profile by hand, for the operator only. |
 | [0045](0045-camoufox-engine.md) | Camoufox is an optional stealth engine behind the stealth grant and the ladder cap. |
 | [0044](0044-run-trace.md) | Each load keeps a five-stage run trace beside the dataset. |
 | [0043](0043-raw-page-archive.md) | An opt-in, bounded page archive and `rastro job reextract` replay a recipe offline. |

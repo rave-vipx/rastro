@@ -10,7 +10,15 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import Field, StrictBool, StrictFloat, StrictInt, StrictStr, field_validator
+from pydantic import (
+    Field,
+    StrictBool,
+    StrictFloat,
+    StrictInt,
+    StrictStr,
+    field_validator,
+    model_validator,
+)
 
 from rastro.domain.acquisition_base import ENVIRONMENT_NAME, exact_host
 from rastro.domain.capability_grants import Capability
@@ -68,6 +76,18 @@ class BrowserControls(RedactedContract):
         pattern=_PROFILE_NAME,
         description="Name of a persistent browser profile under RASTRO_PROFILE_DIR; grant-only.",
     )
+    checkpoint: Literal["login"] | None = Field(
+        default=None,
+        description="Pause for a human login in a headed browser; needs session_profile.",
+    )
+    checkpoint_url: StrictStr | None = Field(
+        default=None,
+        max_length=2048,
+        description="https URL of an allowed host the login opens; the source URL when unset.",
+    )
+    checkpoint_max_age_days: StrictInt = Field(
+        default=30, ge=1, le=365, description="Days a saved login stays valid before a new one."
+    )
     real_chrome: StrictBool = Field(
         default=False,
         description="Drive the installed Chrome instead of bundled Chromium; grant-only.",
@@ -100,6 +120,15 @@ class BrowserControls(RedactedContract):
                 raise ValueError("capture patterns must be 1 to 256 characters")
             check_linear_pattern(pattern)
         return value
+
+    @model_validator(mode="after")
+    def _checkpoint_uses_the_local_profile(self) -> BrowserControls:
+        if self.checkpoint is not None and (self.cdp_url_env or self.real_chrome):
+            raise ValueError(
+                "checkpoint opens Rastro's own pinned Chromium profile: "
+                "it cannot be combined with cdp_url_env or real_chrome"
+            )
+        return self
 
     def requested_capabilities(self) -> frozenset[Capability]:
         """The capabilities these controls need."""
