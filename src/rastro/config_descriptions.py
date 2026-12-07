@@ -66,6 +66,11 @@ _JOB = {
     "Job.schedule": "Run interval for `rastro job watch`.",
     "Job.scroll": "Scroll a rendered page to load more records.",
     "Job.spider": "Follow links from listing pages to detail pages.",
+    "Job.archive": "Keep fetched pages so `rastro job reextract` can replay a recipe offline.",
+    "ArchiveSpec.enabled": "Keep each fetched body; off unless true.",
+    "ArchiveSpec.max_mb": "Most megabytes of distinct bodies kept; the oldest pages go first.",
+    "ArchiveSpec.max_days": "Longest a page is kept, in days.",
+    "ArchiveSpec.max_pages": "Most pages kept; the oldest go first.",
 }
 _ACQUISITION = {
     "AcquisitionPolicy.allowed_hosts": "Exact hosts Rastro may fetch; nothing else is reached.",

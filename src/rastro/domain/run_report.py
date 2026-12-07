@@ -114,6 +114,12 @@ class RunReport(Contract):
     totals: RunTotals
     capabilities_used: tuple[Capability, ...] = ()
     open_drift: Count = 0
+    origin: Literal["live", "reextract"] = Field(default="live", exclude_if=lambda v: v == "live")
+    """``reextract`` when the pages came from the page archive, not from the network."""
+    notes: tuple[Annotated[str, Field(max_length=200)], ...] = Field(
+        default=(), max_length=16, exclude_if=lambda v: not v
+    )
+    """Fixed sentences about the run itself (for example archive skips); never page content."""
 
     @field_validator("job")
     @classmethod

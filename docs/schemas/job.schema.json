@@ -265,6 +265,40 @@
       "title": "AfterObservation",
       "type": "object"
     },
+    "ArchiveSpec": {
+      "additionalProperties": false,
+      "description": "Keep each fetched body of a job's URL sources so `rastro job reextract` can replay them.\n\nOff unless ``enabled = true``. The archive never holds headers or cookies, and pages of\nauthenticated sessions are skipped unless the operator grants ``archive_sessions``.\nEviction runs after every run: by age, then oldest first until size and page count fit.",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "max_days": {
+          "default": 30,
+          "maximum": 3650,
+          "minimum": 1,
+          "title": "Max Days",
+          "type": "integer"
+        },
+        "max_mb": {
+          "default": 200,
+          "maximum": 10240,
+          "minimum": 1,
+          "title": "Max Mb",
+          "type": "integer"
+        },
+        "max_pages": {
+          "default": 5000,
+          "maximum": 1000000,
+          "minimum": 1,
+          "title": "Max Pages",
+          "type": "integer"
+        }
+      },
+      "title": "ArchiveSpec",
+      "type": "object"
+    },
     "BooleanField": {
       "additionalProperties": false,
       "properties": {
@@ -3184,6 +3218,17 @@
       "anyOf": [
         {
           "$ref": "#/$defs/AcquisitionPolicy"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "archive": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ArchiveSpec"
         },
         {
           "type": "null"

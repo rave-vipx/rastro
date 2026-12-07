@@ -62,6 +62,7 @@ ISSUE_CODES = frozenset(
         "link_group_refused",
         "list_item_dropped",
         "member_nulled",
+        "missing_archive",
         "missing_evidence",
         "missing_fields",
         "model_budget_exhausted",

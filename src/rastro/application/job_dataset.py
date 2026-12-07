@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from rastro.adapters.sqlite_drift import SQLiteDriftMonitor
+from rastro.application.archive_capture import collect_pages
 from rastro.application.auth_headers import check_job_auth
 from rastro.application.checkpointed_load import run_checkpointed_load
 from rastro.application.conditional import ConditionalRequests
@@ -15,6 +16,7 @@ from rastro.application.conditional_inputs import extraction_inputs
 from rastro.application.dataset_open import dataset_location, open_dataset
 from rastro.application.drift import collect_snapshots
 from rastro.application.egress_trust import check_job_egress
+from rastro.application.job_archive import archive_for, archive_pages, check_archive
 from rastro.application.job_ladder import JobLadder
 from rastro.application.job_ladder_run import job_memory, job_web_acquirer
 from rastro.application.job_loader import (
@@ -91,6 +93,7 @@ def load_job_file(
     spec = job.dataset
     if spec is None:
         raise ConfigurationError("job load requires a [dataset] block in the job file")
+    archive_spec = check_archive(job)
     raw_path = dataset_location(file, job, allow_absolute_paths=allow_absolute_paths)
     timeout = job.acquisition.operation_timeout_seconds if job.acquisition is not None else 60.0
     drift_state = SQLiteDriftMonitor(raw_path, limits=job.limits)
@@ -137,7 +140,7 @@ def load_job_file(
             rotate=allow_egress,
             memory=job_memory(job, file.parent, allow_absolute_paths),
         )
-        with capture as snapshots, collect_successes() as successes:
+        with capture as snapshots, collect_successes() as successes, collect_pages() as pages:
             report, loaded, ran = run_checkpointed_load(
                 raw_path,
                 job,
@@ -196,7 +199,11 @@ def load_job_file(
         }
     )
     price = report.report.totals.model_cost_per_call if report.report else None
-    return loaded.model_copy(update={"report": report_for_load(file.name, report, loaded, price)})
+    final = report_for_load(file.name, report, loaded, price)
+    if archive_spec is not None:
+        notes = archive_pages(job, archive_for(raw_path, job), pages, archive_spec)
+        final = final.model_copy(update={"notes": notes})
+    return loaded.model_copy(update={"report": final})
 
 
 def _load_acquirer(job: Job, conditional: ConditionalRequests | None) -> AcquisitionPort | None:

@@ -28,7 +28,13 @@ def test_decide_mcp_refuses_stealth_by_default():
 
 def test_operator_default_is_everything_but_grant_only():
     assert frozenset(CAPABILITIES) - GRANT_ONLY == OPERATOR_DEFAULT
-    assert {"persistent_session", "real_chrome", "cdp", "solver_plugins"} == GRANT_ONLY
+    assert {
+        "persistent_session",
+        "real_chrome",
+        "cdp",
+        "solver_plugins",
+        "archive_sessions",
+    } == GRANT_ONLY
     assert INPUT_ORIGINS == ("operator", "mcp", "bundle", "registry", "model")
 
 

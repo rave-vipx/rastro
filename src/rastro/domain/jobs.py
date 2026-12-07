@@ -22,6 +22,7 @@ from pydantic import (
 from rastro.domain.acquisition import AcquisitionPolicy
 from rastro.domain.consistency import ConsistencyRule
 from rastro.domain.intelligence import InferencePolicy
+from rastro.domain.job_archive import ArchiveSpec
 from rastro.domain.job_contract import ENV_REFERENCE, RedactedContract, check_toml_scalars
 from rastro.domain.job_dataset import DatasetSpec
 from rastro.domain.job_fields import JobField, build_job_schema
@@ -86,6 +87,7 @@ class Job(RedactedContract):
     schedule: ScheduleSpec | None = Field(default=None, exclude_if=lambda value: value is None)
     scroll: ScrollSpec | None = Field(default=None, exclude_if=lambda value: value is None)
     spider: SpiderPolicy | None = Field(default=None, exclude_if=lambda value: value is None)
+    archive: ArchiveSpec | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @field_validator("format_version", mode="before")
     @classmethod
