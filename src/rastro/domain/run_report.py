@@ -13,6 +13,7 @@ from pydantic import AwareDatetime, Field, field_validator, model_validator
 
 from rastro.domain.capability_grants import Capability
 from rastro.domain.dataset import ChangeKind
+from rastro.domain.failure_cause import Cause
 from rastro.domain.results import Outcome
 from rastro.domain.source_notes import (
     CODE_PATTERN,
@@ -65,6 +66,8 @@ class SourceReport(Contract):
     outcome: Outcome
     reason: SourceReason
     detail: Code | None = None
+    cause: Cause | None = Field(default=None, exclude_if=lambda v: v is None)
+    next_step: str | None = Field(default=None, max_length=200, exclude_if=lambda v: v is None)
     pages: Count = 0
     records_accepted: Count = 0
     records_rejected: Count = 0

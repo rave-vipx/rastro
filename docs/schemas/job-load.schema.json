@@ -163,6 +163,16 @@
       ],
       "type": "string"
     },
+    "Cause": {
+      "enum": [
+        "environment",
+        "access",
+        "page_change",
+        "recipe",
+        "data"
+      ],
+      "type": "string"
+    },
     "ChangeKind": {
       "enum": [
         "created",
@@ -1336,6 +1346,17 @@
           ],
           "default": null
         },
+        "cause": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cause"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "crawl": {
           "anyOf": [
             {
@@ -1381,6 +1402,19 @@
           "pattern": "^[a-z0-9](?:[a-z0-9.:\\[\\]-]{0,252}[a-z0-9\\]])?$",
           "title": "Host",
           "type": "string"
+        },
+        "next_step": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Step"
         },
         "outcome": {
           "$ref": "#/$defs/Outcome"
