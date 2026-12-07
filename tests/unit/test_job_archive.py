@@ -1,5 +1,6 @@
 """Opt-in raw page archive and offline reextract (N56, ADR 0043)."""
 
+import os
 import socket
 import sqlite3
 from contextlib import closing
@@ -104,9 +105,10 @@ def test_archive_keeps_bodies_without_headers(tmp_path, web):
     assert all(SECRET not in p.read_text() for p in _archive_files(tmp_path))
     with closing(sqlite3.connect(tmp_path / "d.sqlite")) as db:
         assert SECRET not in str(db.execute("SELECT * FROM archive_pages").fetchall())
-    if (tmp_path / "d.archive").stat().st_mode & 0o077:
-        pytest.fail("archive folder must be owner-only")
-    assert _archive_files(tmp_path)[0].stat().st_mode & 0o077 == 0
+    if os.name != "nt":  # Windows has no POSIX modes; the folder's access rules apply
+        if (tmp_path / "d.archive").stat().st_mode & 0o077:
+            pytest.fail("archive folder must be owner-only")
+        assert _archive_files(tmp_path)[0].stat().st_mode & 0o077 == 0
 
 
 def test_archive_evicts_by_size_and_age(tmp_path):
