@@ -68,6 +68,18 @@ class BrowserControls(RedactedContract):
         pattern=_PROFILE_NAME,
         description="Name of a persistent browser profile under RASTRO_PROFILE_DIR; grant-only.",
     )
+    checkpoint: Literal["login"] | None = Field(
+        default=None,
+        description="Pause for a human login in a headed browser; needs session_profile.",
+    )
+    checkpoint_url: StrictStr | None = Field(
+        default=None,
+        max_length=2048,
+        description="https URL of an allowed host the login opens; the source URL when unset.",
+    )
+    checkpoint_max_age_days: StrictInt = Field(
+        default=30, ge=1, le=365, description="Days a saved login stays valid before a new one."
+    )
     real_chrome: StrictBool = Field(
         default=False,
         description="Drive the installed Chrome instead of bundled Chromium; grant-only.",

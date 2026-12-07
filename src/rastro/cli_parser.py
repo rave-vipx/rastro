@@ -14,6 +14,7 @@ from rastro.cli_errors import UsageError
 from rastro.cli_estimate import add_estimate_command
 from rastro.cli_hook import add_hook_argument
 from rastro.cli_hub_group import add_command as add_hub_group
+from rastro.cli_login import add_login_command
 from rastro.cli_model_setup import add_command as add_model_command
 from rastro.cli_notify import add_notify_parser
 from rastro.cli_ops import add_health_command
@@ -113,6 +114,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     add_commands(subcommands, job_commands)
     add_ops_job_commands(job_commands)
+    add_login_command(job_commands)
     add_estimate_command(job_commands)
     add_stats_command(job_commands)
     add_schedule_command(job_commands)

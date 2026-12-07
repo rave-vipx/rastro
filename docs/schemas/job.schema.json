@@ -383,6 +383,42 @@
           "description": "Environment variable holding a remote browser DevTools URL; grant-only.",
           "title": "Cdp Url Env"
         },
+        "checkpoint": {
+          "anyOf": [
+            {
+              "const": "login",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Pause for a human login in a headed browser; needs session_profile.",
+          "title": "Checkpoint"
+        },
+        "checkpoint_max_age_days": {
+          "default": 30,
+          "description": "Days a saved login stays valid before a new one.",
+          "maximum": 365,
+          "minimum": 1,
+          "title": "Checkpoint Max Age Days",
+          "type": "integer"
+        },
+        "checkpoint_url": {
+          "anyOf": [
+            {
+              "maxLength": 2048,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "https URL of an allowed host the login opens; the source URL when unset.",
+          "title": "Checkpoint Url"
+        },
         "disable_resources": {
           "default": true,
           "description": "Skip images, media and fonts; false loads them.",

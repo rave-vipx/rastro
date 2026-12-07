@@ -65,6 +65,7 @@ ISSUE_CODES = frozenset(
         "missing_archive",
         "missing_evidence",
         "missing_fields",
+        "needs_human",
         "model_budget_exhausted",
         "model_context_limit",
         "model_response_limit",

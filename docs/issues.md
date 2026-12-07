@@ -89,6 +89,7 @@ grouped by theme. A test fails when a code in `src/rastro` has no row here.
 | `browser_guard_failed` | The browser safety guard could not start. | No. | Reinstall the browser extra. |
 | `browser_navigation_failed` | The browser could not load the page. | No. | Retry. Check the URL. |
 | `challenge_unsolved` | The page showed a challenge. Rastro does not solve it. | No. | Do not bypass. Ask the site owner. |
+| `needs_human` | The job needs a human login and nothing can ask one now (watch, CI, no terminal). | No. | Run `rastro job login JOB`. |
 | `scroll_without_page` | A scroll step ran with no open page. | No. | Report it as a bug. |
 | `scroll_unsupported` | This browser mode cannot scroll. | No. | Use the browser mode that supports it. |
 | `scroll_navigated` | The page moved to another document while scrolling. | The scroll stops. | Check the page. |

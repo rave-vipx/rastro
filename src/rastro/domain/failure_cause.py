@@ -30,7 +30,7 @@ _CODES: dict[Cause, str] = {
         capability_refused destination_denied destination_mismatch host_not_allowed
         port_not_allowed https_required https_downgrade pagination_https_downgrade
         link_group_refused pagination_off_host invalid_redirect redirect_limit
-        ladder_exhausted""",
+        ladder_exhausted needs_human""",
     "page_change": """step_selector_missing record_path_not_found missing_fields
         serving_recipe_extracts_no_records serving_recipe_fails_gates empty_document
         capture_empty embedded_json_not_found http_permanent_failure""",
@@ -89,6 +89,7 @@ NEXT_STEPS: dict[Cause, str] = {
     "data": "The page returned data Rastro rejected: review the rejected records and the schema.",
 }
 _CODE_STEPS = {
+    "needs_human": "A person must log in first: run rastro job login JOB.",
     "robots_denied": "The site asks programs not to read this page; Rastro will not.",
     "rate_limited": "Too many visits: lower the request rate and run again later.",
 }
