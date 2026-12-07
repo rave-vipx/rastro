@@ -482,7 +482,9 @@ needs the grant for its origin, such as `--allow-untrusted mcp:stealth` (see
 [Capabilities and input origin](#capabilities-and-input-origin)). Cloudflare solving is
 off unless `[acquisition] solve_challenges = true`; it is the `solve_challenges`
 capability. Challenge domains must also be explicitly allowlisted; there is no
-third-party solver.
+third-party solver. At the challenge level a Turnstile widget (allowlist
+`challenges.cloudflare.com`) is waited out for five seconds, then clicked at most three times;
+if it never passes the run ends `challenge_unsolved` ([ADR 0046](decisions/0046-turnstile-handling.md)).
 
 A URL the job does not declare (for example a next page) uses the render mode shared by
 the declared sources on the same exact host, else the `[acquisition]` default; a stealth

@@ -17,6 +17,7 @@ from rastro.adapters.browser_network import (
     route_allowed,
 )
 from rastro.adapters.playwright_launch import load_page, open_context
+from rastro.adapters.turnstile import CHALLENGE_MARKERS
 from rastro.application.destinations import permitted_url
 from rastro.domain.acquisition import (
     AcquisitionError,
@@ -143,10 +144,7 @@ class NetworkGuard:
             raise AcquisitionError(
                 "response_too_large", Outcome.PERMANENT_FAILURE, requests=self.requests
             )
-        if any(
-            marker in body.lower()
-            for marker in ("cf-chl-", "cf-turnstile", "g-recaptcha", "hcaptcha")
-        ):
+        if any(marker in body.lower() for marker in CHALLENGE_MARKERS):
             raise AcquisitionError(
                 "challenge_unsolved", Outcome.ACCESS_RESTRICTION, requests=self.requests
             )

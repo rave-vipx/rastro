@@ -13,11 +13,17 @@ from rastro.adapters.browser_controls_apply import (
 )
 from rastro.adapters.browser_network import launch_options
 from rastro.adapters.network_capture import page_document
+from rastro.adapters.turnstile import judge_turnstile
 from rastro.application.browser_policy import cdp_endpoint, profile_directory
 from rastro.application.browser_proxy import BROWSER_PROXY
 from rastro.application.http_policy import USER_AGENT
-from rastro.domain.acquisition import AcquisitionPolicy, AcquisitionResult, PinnedTarget
-from rastro.domain.models import ConfigurationError
+from rastro.domain.acquisition import (
+    AcquisitionError,
+    AcquisitionPolicy,
+    AcquisitionResult,
+    PinnedTarget,
+)
+from rastro.domain.models import ConfigurationError, Outcome
 
 __all__ = ["load_page", "open_context"]
 
@@ -75,6 +81,12 @@ async def load_page(
     timeout_ms = policy.request_timeout_seconds * 1000
     response = await page.goto(url, timeout=timeout_ms, wait_until=wait_until(controls))
     await settle(page, controls, timeout_ms)
+    handled = await judge_turnstile(page, policy)
+    if handled is False:  # no server signal, or the widget stayed: a restriction
+        raise AcquisitionError(
+            "challenge_unsolved", Outcome.ACCESS_RESTRICTION, requests=guard.requests
+        )
+    guard.challenged = handled is True  # result() still rejects any challenge marker
     document = await page_document(page, controls)  # open shadow roots with pierce_shadow
     result = guard.result(page.url, document, response.status if response else 0, max_bytes)
     return await attach_screenshot(result, page, controls)
