@@ -733,6 +733,18 @@ already accepted (exit 3); it never deletes dataset rows. Skipped links that mat
 filter (`off_host`, `path_denied`, ...) are reported but do not make the run partial.
 If no page yields a record the result is `missing_data`, not an empty success.
 
+### Inventory mode
+
+With `inventory = true`, a bounded crawl also keeps the detail URLs it admits (the start URL
+excluded) as the job's URL set in `.rastro/crawl/` and reports the change per run in
+`spider.inventory`: `total`, `new_count`, `gone_count`, and capped `new` / `gone` rows of
+host and path (never a query). A URL is `gone` only when it is absent from two consecutive
+complete runs, so one flaky listing does not flap; a URL that returns is neither. A run that
+hit `max_pages`, the request budget or a failed page is incomplete: it adds URLs but never
+ages the set toward `gone`. The first run reports every URL as `new`. Same bounds, robots and
+pacing as any spider; not available with `max_pages = "unbounded"`. Absent or `false`
+changes nothing.
+
 ### Start from a sitemap
 
 When a site's listing or API is closed (for example `robots_denied`) but its

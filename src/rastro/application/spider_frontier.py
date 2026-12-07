@@ -98,6 +98,7 @@ class Frontier:
             rows,
         )
         self.seen: set[str] = set()
+        self.admitted: list[Link] = []  # links queued by a page (not sitemap children)
         self.ordinal = 1  # the start URL
 
     def discover(
@@ -125,6 +126,8 @@ class Frontier:
                 self.rows.note(self.ordinal, depth, link, refusal)
             else:
                 into.append((self.ordinal, depth, link))
+                if paths:
+                    self.admitted.append(link)
             if key:
                 self.seen.add(key)
 
