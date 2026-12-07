@@ -17,11 +17,25 @@ and it reuses the Playwright session, page steps and result path. Its extra is o
 a missing extra is a `ConfigurationError` naming `rastro-engine[camoufox]`. Proxy and GeoIP
 come only from egress profiles. `display = "virtual"` needs Linux.
 
-Firefox cannot run the Chromium DevTools guard or host-resolver pinning, so a route guard
-checks each request (allowlist, blocked domains, request budget, no websockets).
+Firefox cannot run the Chromium DevTools guard or host-resolver pinning, so two layers
+replace them:
+
+- A route guard checks each request URL (allowlist, blocked domains, request budget, no
+  websockets). It alone counts the budget.
+- Without an operator egress proxy, every render goes through `adapters/camoufox_pin_proxy.py`:
+  a loopback-only forward proxy on a random port that lives for one browser session. It
+  handles `CONNECT` and plain HTTP, resolves the host itself through `pin_destination` (the
+  path Chromium uses: allowlist, port rules, public-address check unless the operator
+  granted private networks), refuses a mixed public/private answer, and connects only to the
+  address it just validated, with no second lookup. Tunnels and idle time are bounded.
+  Firefox is launched with this proxy for HTTP and HTTPS, an empty no-proxy list, DNS over
+  HTTPS off and WebRTC blocked, so nothing resolves or connects outside it.
+- With an operator egress proxy configured, that proxy is used instead and the pin proxy is
+  not started: the operator's proxy resolves names, with the same trust as Chromium behind a
+  proxy (the target was still pinned and checked before launch).
 
 ## Consequences
 
-The destination is not DNS-pinned for Camoufox renders: an allowlisted host that rebinds to
-a private address is not blocked by the browser. The pinned target is still checked before
-launch, and the operator limits this by keeping `allowed_hosts` tight.
+A rebinding allowlisted host cannot reach a private or metadata address without an operator
+grant: the render fails closed with `host`/destination refusal. Camoufox traffic costs one
+extra loopback hop. Behind an operator proxy the rebinding defence is the proxy's own.

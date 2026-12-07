@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 import types
+from contextlib import asynccontextmanager
 from typing import Any, ClassVar
 
 import pytest
@@ -107,6 +108,12 @@ def fake_camoufox(monkeypatch):
     module.AsyncCamoufox = FakeCamoufox  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "camoufox", types.ModuleType("camoufox"))
     monkeypatch.setitem(sys.modules, "camoufox.async_api", module)
+
+    @asynccontextmanager
+    async def pin(*_: Any):
+        yield types.SimpleNamespace(port=40123)  # the real proxy is covered in its own tests
+
+    monkeypatch.setattr("rastro.adapters.camoufox_engine.pin_proxy", pin)
     return FakeCamoufox
 
 
@@ -160,7 +167,8 @@ async def test_camoufox_proxy_from_egress_only(fake_camoufox):
 
     engine, policy = CamoufoxEngine(), job().acquisition
     await render(engine, policy)
-    assert fake_camoufox.launches[0]["proxy"] is None and not fake_camoufox.launches[0]["geoip"]
+    first = fake_camoufox.launches[0]
+    assert first["proxy"] == {"server": "http://127.0.0.1:40123"} and not first["geoip"]
     token = BROWSER_PROXY.set(ProxyRoute("edge", "http://proxy.example:8080"))
     try:
         await render(engine, policy)

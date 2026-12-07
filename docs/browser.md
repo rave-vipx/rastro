@@ -85,9 +85,12 @@ display = "headless"   # "virtual" runs headful on a virtual display, Linux only
   refused ([ADR 0043](decisions/0043-camoufox-engine.md)).
 - Proxies and GeoIP come only from the job's egress profiles; a job cannot name a proxy here.
 - `blocked_domains`, `disable_resources`, the allowlist, the request budget and the timeouts
-  behave as in plain browser mode. Firefox has no DevTools Fetch domain or host-resolver
-  flags, so every request is judged by Playwright's route and the destination is not pinned
-  to the resolved address; keep `allowed_hosts` tight.
+  behave as in plain browser mode.
+- Firefox cannot pin DNS with browser flags, so without an egress proxy Rastro runs a small
+  loopback proxy for the render. It resolves each host itself, refuses private, metadata and
+  non-allowlisted addresses and ports (unless the operator granted private networks), and
+  connects only to the address it validated, so a rebinding host fails closed. With an egress
+  profile the operator's proxy is used instead, trusted as in Chromium.
 
 ## Steps
 
