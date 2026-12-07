@@ -12,13 +12,14 @@ from urllib.parse import urlsplit
 
 from rastro.domain.acquisition import LADDER_LEVELS, AcquisitionPolicy
 
-__all__ = ["TURNSTILE_HOST", "resolve_turnstile", "turnstile_enabled"]
+__all__ = ["TURNSTILE_HOST", "resolve_turnstile", "turnstile_enabled", "widget_present"]
 
 TURNSTILE_HOST = "challenges.cloudflare.com"
 MAX_CLICKS = 3
 AUTOPASS_MS = 5000
 POLL_MS = 500
 AFTER_CLICK_MS = 2000
+SETTLE_MS = 1500
 _CHECKBOX_OFFSET = 28  # the checkbox sits near the widget's left edge
 _TOKEN = (
     "() => Array.from(document.querySelectorAll('[name=\"cf-turnstile-response\"]'))"
@@ -42,7 +43,12 @@ def _widget(page: Any) -> Any | None:
     return None
 
 
-async def _passed(page: Any) -> bool:
+def widget_present(page: Any) -> bool:
+    return _widget(page) is not None
+
+
+async def _hint(page: Any) -> bool:
+    """The token is only a hint to stop early: the page controls it, so it is never proof."""
     return bool(await page.evaluate(_TOKEN))
 
 
@@ -52,20 +58,25 @@ async def _click(frame: Any, page: Any) -> None:
         await page.mouse.click(box["x"] + _CHECKBOX_OFFSET, box["y"] + box["height"] / 2)
 
 
-async def resolve_turnstile(page: Any, policy: AcquisitionPolicy) -> bool | None:
-    """None: no widget or not enabled. True: solved. False: still unsolved after the budget."""
+async def resolve_turnstile(page: Any, policy: AcquisitionPolicy) -> bool:
+    """True when a widget was handled; the caller judges the re-read page, never this."""
     if not turnstile_enabled(policy):
-        return None
+        return False
     frame = _widget(page)
     if frame is None:
-        return None
+        return False
     for _ in range(AUTOPASS_MS // POLL_MS):  # most widgets pass by themselves
-        if await _passed(page):
-            return True
+        if await _hint(page) or _widget(page) is None:
+            break
         await page.wait_for_timeout(POLL_MS)
-    for _ in range(MAX_CLICKS):
-        await _click(_widget(page) or frame, page)
-        await page.wait_for_timeout(AFTER_CLICK_MS)
-        if await _passed(page):
-            return True
-    return False
+    else:
+        for _ in range(MAX_CLICKS):
+            current = _widget(page)
+            if current is None:
+                break
+            await _click(current, page)
+            await page.wait_for_timeout(AFTER_CLICK_MS)
+            if await _hint(page):
+                break
+    await page.wait_for_timeout(SETTLE_MS)  # let the page navigate or drop the widget
+    return True

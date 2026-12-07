@@ -62,8 +62,8 @@ class Page:
 @pytest.mark.asyncio
 async def test_turnstile_needs_grant_and_allowlist():
     page = Page()
-    assert await resolve_turnstile(page, policy(solve_challenges=False)) is None
-    assert await resolve_turnstile(page, policy(allowed_hosts=("site.example",))) is None
+    assert await resolve_turnstile(page, policy(solve_challenges=False)) is False
+    assert await resolve_turnstile(page, policy(allowed_hosts=("site.example",))) is False
     assert page.clicks == [] and page.waited == 0
     assert await resolve_turnstile(Page(autopass_after=0), policy()) is True
 
@@ -78,7 +78,7 @@ async def test_turnstile_waits_autopass_first():
 @pytest.mark.asyncio
 async def test_turnstile_bounded_attempts():
     page = Page()
-    assert await resolve_turnstile(page, policy()) is False
+    assert await resolve_turnstile(page, policy()) is True
     assert len(page.clicks) == MAX_CLICKS
     assert page.waited >= AUTOPASS_MS
     assert page.clicks[0] == (38, 52.5)
@@ -89,35 +89,58 @@ async def test_turnstile_bounded_attempts():
 
 @pytest.mark.asyncio
 async def test_no_widget_is_not_a_turnstile_page():
-    assert await resolve_turnstile(Page(widget=False), policy()) is None
+    assert await resolve_turnstile(Page(widget=False), policy()) is False
 
 
 @pytest.mark.asyncio
 async def test_capped_below_challenge_never_runs():
     page = Page()
     assert (
-        await resolve_turnstile(page, policy().model_copy(update={"max_level": "stealth"})) is None
+        await resolve_turnstile(page, policy().model_copy(update={"max_level": "stealth"})) is False
     )
     assert page.clicks == [] and page.waited == 0
 
 
-@pytest.mark.asyncio
-async def test_unsolved_is_restriction():
+class Cleared(Page):
+    """The widget goes away and the body is clean once the checkbox is clicked."""
+
+    async def evaluate(self, script):
+        return bool(self.clicks)
+
+    async def wait_for_timeout(self, ms):
+        await super().wait_for_timeout(ms)
+        if self.clicks:
+            self.frames, self.body = [], "<p>real page</p>"
+
+
+async def judged(page):
     from rastro.adapters.playwright_browser import NetworkGuard
 
-    page = Page(body="<div class='cf-turnstile'></div>")
+    guard = NetworkGuard(policy())
+    return await load_page(page, guard, "https://site.example/", policy(), 10_000)
+
+
+@pytest.mark.asyncio
+async def test_unsolved_is_restriction():
     with pytest.raises(AcquisitionError) as error:
-        await load_page(page, NetworkGuard(policy()), "https://site.example/", policy(), 10_000)
+        await judged(Page(body="<div class='cf-turnstile'></div>"))
     assert error.value.code == "challenge_unsolved"
     assert error.value.outcome is Outcome.ACCESS_RESTRICTION
 
 
 @pytest.mark.asyncio
-async def test_solved_marks_challenge_solved():
-    from rastro.adapters.playwright_browser import NetworkGuard
+async def test_forged_token_is_unsolved():
+    page = Page(autopass_after=0, body="<div class='cf-turnstile'></div>")  # token set, widget kept
+    with pytest.raises(AcquisitionError) as error:
+        await judged(page)
+    assert error.value.code == "challenge_unsolved"
+    page = Page(autopass_after=0, body="<p>no marker</p>")  # iframe still there
+    with pytest.raises(AcquisitionError):
+        await judged(page)
 
-    page = Page(autopass_after=0, body="<div class='cf-turnstile'></div>")
-    result = await load_page(
-        page, NetworkGuard(policy()), "https://site.example/", policy(), 10_000
-    )
+
+@pytest.mark.asyncio
+async def test_solved_only_when_markers_gone():
+    result = await judged(Cleared(body="<div class='cf-turnstile'></div>"))
     assert result.challenge_solved is True
+    assert "cf-turnstile" not in result.body

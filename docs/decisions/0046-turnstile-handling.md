@@ -12,14 +12,16 @@ one click on its checkbox. No third-party solver is acceptable.
 
 1. At the challenge level, Playwright and Camoufox pages look for a Turnstile iframe
    (`challenges.cloudflare.com`, shadow roots included, since Playwright lists them).
-2. They wait up to five seconds for the response token, then click the checkbox at most
-   three times, checking for the token after each click.
+2. They wait up to five seconds, then click the checkbox at most three times. The
+   `cf-turnstile-response` value only stops the waiting early: the page controls it, so it is
+   never proof.
 3. It runs only when `solve_challenges` is set (the capability gate has already checked the
    grant for the job's origin), `challenges.cloudflare.com` is on the job's allowlist, and
    `max_level` is at or above `challenge`.
-4. A widget that never passes leaves the page marked, so the guard returns
-   `challenge_unsolved` (access restriction), never an empty success. A passed widget sets
-   `challenge_solved`.
+4. After a short settle, the page is re-read and judged by the unchanged challenge detector.
+   It counts as solved (`challenge_solved`) only when the Turnstile iframe and every
+   challenge marker are gone; otherwise the run ends `challenge_unsolved` (access
+   restriction), never an empty success, even if a token is present.
 
 ## Consequences
 

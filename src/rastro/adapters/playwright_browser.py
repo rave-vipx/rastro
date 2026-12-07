@@ -52,7 +52,6 @@ class NetworkGuard:
         self.requests = 0
         self.issue: str | None = None
         self.challenged = False  # a document answered with a challenge during this step
-        self.turnstile_solved = False  # its widget stays in the page once it has passed
         # A reused page stays open between steps: only an active step may make requests.
         self.active = True
         self._guarded: weakref.WeakSet[Any] = weakref.WeakSet()
@@ -60,7 +59,7 @@ class NetworkGuard:
     def begin(self, policy: AcquisitionPolicy) -> None:
         """Arm the guard for the next navigation or scroll step, under the budget left for it."""
         self.policy, self.requests, self.issue, self.active = policy, 0, None, True
-        self.challenged = self.turnstile_solved = False
+        self.challenged = False
 
     def end(self) -> None:
         """Idle: every request of a page that stays open between steps fails and is not counted."""
@@ -144,10 +143,10 @@ class NetworkGuard:
             raise AcquisitionError(
                 "response_too_large", Outcome.PERMANENT_FAILURE, requests=self.requests
             )
-        markers: tuple[str, ...] = ("cf-chl-", "cf-turnstile", "g-recaptcha", "hcaptcha")
-        if self.turnstile_solved:
-            markers = tuple(marker for marker in markers if marker != "cf-turnstile")
-        if any(marker in body.lower() for marker in markers):
+        if any(
+            marker in body.lower()
+            for marker in ("cf-chl-", "cf-turnstile", "g-recaptcha", "hcaptcha")
+        ):
             raise AcquisitionError(
                 "challenge_unsolved", Outcome.ACCESS_RESTRICTION, requests=self.requests
             )
