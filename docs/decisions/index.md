@@ -12,10 +12,10 @@ Recent records:
 
 | Record | Decision |
 | --- | --- |
+| [0045](0045-camoufox-engine.md) | Camoufox is an optional stealth engine behind the stealth grant and the ladder cap. |
 | [0044](0044-run-trace.md) | Each load keeps a five-stage run trace beside the dataset. |
 | [0043](0043-raw-page-archive.md) | An opt-in, bounded page archive and `rastro job reextract` replay a recipe offline. |
 | [0042](0042-extraction-language-1-1.md) | R1.1 keeps bounded text indexes, key globs and nested filtering/reduction in the extraction language. |
-| [0043](0043-camoufox-engine.md) | Camoufox is an optional stealth engine behind the stealth grant and the ladder cap. |
 | [0041](0041-job-ladder-cap.md) | A job can cap the acquisition ladder with `max_level`. |
 | [0040](0040-crawl-checkpoint.md) | Unbounded crawls keep a JSON checkpoint in Rastro's own frontier. |
 | [0039](0039-acquisition-ladder.md) | A blocked source climbs an acquisition ladder, ending in operator solver plugins. |

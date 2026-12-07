@@ -1,4 +1,4 @@
-# ADR 0043: Camoufox as an optional stealth engine
+# ADR 0045: Camoufox as an optional stealth engine
 
 Status: proposed, 2026-12-06. Builds on ADR 0037 and ADR 0041. Need N61.
 

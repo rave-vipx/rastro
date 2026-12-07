@@ -1,4 +1,4 @@
-"""A loopback forward proxy that pins every Camoufox destination (ADR 0043).
+"""A loopback forward proxy that pins every Camoufox destination (ADR 0045).
 
 Firefox has no host-resolver rules, so without an operator proxy it would resolve names
 itself and could be rebound to a private address after Rastro's own check. This proxy owns

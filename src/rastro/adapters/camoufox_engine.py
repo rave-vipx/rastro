@@ -78,7 +78,7 @@ _PREFS = {
 
 
 class CamoufoxEngine:
-    """Without an operator egress proxy, every render goes through ``PinProxy`` (ADR 0043)."""
+    """Without an operator egress proxy, every render goes through ``PinProxy`` (ADR 0045)."""
 
     def __init__(self, resolver: Resolver | None = None) -> None:
         try:

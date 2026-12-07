@@ -82,7 +82,7 @@ display = "headless"   # "virtual" runs headful on a virtual display, Linux only
 ```
 
 - It needs the `stealth` grant like `render = "stealth"`, and `max_level` below `stealth` is
-  refused ([ADR 0043](decisions/0043-camoufox-engine.md)).
+  refused ([ADR 0045](decisions/0045-camoufox-engine.md)).
 - Proxies and GeoIP come only from the job's egress profiles; a job cannot name a proxy here.
 - `blocked_domains`, `disable_resources`, the allowlist, the request budget and the timeouts
   behave as in plain browser mode.
