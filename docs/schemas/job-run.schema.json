@@ -869,6 +869,28 @@
       ],
       "type": "string"
     },
+    "InventoryUrl": {
+      "additionalProperties": false,
+      "description": "A detail URL of the inventory: host and path only, never a query.",
+      "properties": {
+        "host": {
+          "maxLength": 253,
+          "title": "Host",
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 256,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "host",
+        "path"
+      ],
+      "title": "InventoryUrl",
+      "type": "object"
+    },
     "Issue": {
       "additionalProperties": false,
       "description": "Safe diagnostics: no input values or user-supplied validation messages.\n\n``message`` names Pydantic's error type and message (for example\n``int_parsing: Input should be a valid integer``) only for built-in types whose\nmessage cannot contain input (see ``domain.safe_messages``); custom validator\ntext is never included. It is omitted from serialized output when absent.",
@@ -2327,6 +2349,52 @@
       "title": "SourceTiming",
       "type": "object"
     },
+    "SpiderInventory": {
+      "additionalProperties": false,
+      "description": "The run's change in the job's URL set (``[spider] inventory = true``).\n\n``new`` was absent before; ``gone`` was absent from two consecutive complete runs. Rows\nare capped; the counts are exact.",
+      "properties": {
+        "gone": {
+          "items": {
+            "$ref": "#/$defs/InventoryUrl"
+          },
+          "maxItems": 600,
+          "title": "Gone",
+          "type": "array"
+        },
+        "gone_count": {
+          "minimum": 0,
+          "title": "Gone Count",
+          "type": "integer"
+        },
+        "new": {
+          "items": {
+            "$ref": "#/$defs/InventoryUrl"
+          },
+          "maxItems": 600,
+          "title": "New",
+          "type": "array"
+        },
+        "new_count": {
+          "minimum": 0,
+          "title": "New Count",
+          "type": "integer"
+        },
+        "total": {
+          "minimum": 0,
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "new_count",
+        "gone_count",
+        "new",
+        "gone"
+      ],
+      "title": "SpiderInventory",
+      "type": "object"
+    },
     "SpiderPage": {
       "additionalProperties": false,
       "description": "One discovered URL and what became of it: host and path only, never a query.",
@@ -2396,6 +2464,17 @@
           "minimum": 0,
           "title": "Discovered",
           "type": "integer"
+        },
+        "inventory": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SpiderInventory"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "outcomes": {
           "additionalProperties": {

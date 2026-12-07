@@ -2806,6 +2806,12 @@
           "description": "Reject matching decoded paths before the page cap (linear-time regex).",
           "title": "Deny Pattern"
         },
+        "inventory": {
+          "default": false,
+          "description": "Keep the URLs this crawl admits as the job's URL set and report the new and gone ones each run (gone: absent from two consecutive complete runs).",
+          "title": "Inventory",
+          "type": "boolean"
+        },
         "link_field": {
           "anyOf": [
             {
