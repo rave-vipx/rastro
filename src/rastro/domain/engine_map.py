@@ -40,7 +40,7 @@ _DOCS = r"^(?:docs/[a-z0-9][a-z0-9_/-]{0,120}\.md(?:#[a-z0-9][a-z0-9-]{0,80})?)?
 class EngineFeature(Contract):
     """One engine feature, such as ``Selector.find_similar``, and where Rastro exposes it."""
 
-    engine: Literal["scrapling"]
+    engine: Literal["scrapling", "camoufox"]
     area: EngineArea
     name: str = Field(max_length=128, pattern=_NAME)
     surface: Surface

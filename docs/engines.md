@@ -203,3 +203,13 @@ upgrade adds an unmapped feature.
 | `mcp.browser_save_state` | `not_exposed` | Filesystem storage state paths are not exposed to MCP clients. | - |
 | `mcp.open_request_session` | `not_exposed` | HTTP fetches go through Rastro's pinned policy acquirer. | - |
 | `mcp.session_make_request` | `not_exposed` | HTTP fetches go through Rastro's pinned policy acquirer. | - |
+
+### Stealth rendering
+
+| Engine feature | Surface | Rastro location or reason | Docs |
+| --- | --- | --- | --- |
+| `AsyncCamoufox.engine` | `job_key` | `[acquisition.browser] engine` | [browser.md#camoufox](browser.md#camoufox) |
+| `AsyncCamoufox.headless` | `job_key` | `[acquisition.browser] display` | [browser.md#camoufox](browser.md#camoufox) |
+| `AsyncCamoufox.proxy` | `job_key` | `[acquisition.egress_profiles.<name>] proxy_url` | [browser.md#camoufox](browser.md#camoufox) |
+| `AsyncCamoufox.geoip` | `internal` | Used internally behind Rastro ports. | - |
+| `AsyncCamoufox.block_webrtc` | `internal` | Used internally behind Rastro ports. | - |

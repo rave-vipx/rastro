@@ -378,6 +378,7 @@ SCRAPLING_FEATURES: tuple[EngineFeature, ...] = (
 
 def render_engines_markdown() -> str:
     """Render ``docs/engines.md`` from ``SCRAPLING_FEATURES``."""
+    from rastro.engine_coverage_camoufox import CAMOUFOX_FEATURES
     from rastro.engine_docs import render_markdown
 
-    return render_markdown(SCRAPLING_FEATURES)
+    return render_markdown((*SCRAPLING_FEATURES, *CAMOUFOX_FEATURES))

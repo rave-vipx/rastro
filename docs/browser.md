@@ -64,6 +64,31 @@ The name is mapped by the operator: the profile lives at `$RASTRO_PROFILE_DIR/sh
 is a plain lowercase identifier and can never point outside that directory. Without
 `RASTRO_PROFILE_DIR` the run refuses to start.
 
+## Camoufox
+
+`engine = "camoufox"` renders through [Camoufox](https://camoufox.com), a hardened Firefox, at
+the `stealth` level. It is optional: install `pip install 'rastro-engine[camoufox]'` and run
+`python -m camoufox fetch`; without the extra the run stops with a configuration error naming
+`rastro-engine[camoufox]`.
+
+```toml
+[acquisition]
+allowed_hosts = ["shop.example"]
+render = "browser"
+
+[acquisition.browser]
+engine = "camoufox"
+display = "headless"   # "virtual" runs headful on a virtual display, Linux only
+```
+
+- It needs the `stealth` grant like `render = "stealth"`, and `max_level` below `stealth` is
+  refused ([ADR 0043](decisions/0043-camoufox-engine.md)).
+- Proxies and GeoIP come only from the job's egress profiles; a job cannot name a proxy here.
+- `blocked_domains`, `disable_resources`, the allowlist, the request budget and the timeouts
+  behave as in plain browser mode. Firefox has no DevTools Fetch domain or host-resolver
+  flags, so every request is judged by Playwright's route and the destination is not pinned
+  to the resolved address; keep `allowed_hosts` tight.
+
 ## Steps
 
 Recipe page steps (click, type, wait and so on) run in the same page and under the same

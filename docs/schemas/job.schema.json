@@ -355,6 +355,26 @@
           "title": "Disable Resources",
           "type": "boolean"
         },
+        "display": {
+          "default": "headless",
+          "description": "Camoufox only: virtual runs headful on a virtual display (Linux).",
+          "enum": [
+            "headless",
+            "virtual"
+          ],
+          "title": "Display",
+          "type": "string"
+        },
+        "engine": {
+          "default": "chromium",
+          "description": "Browser engine; camoufox renders at the stealth level and needs that grant.",
+          "enum": [
+            "chromium",
+            "camoufox"
+          ],
+          "title": "Engine",
+          "type": "string"
+        },
         "network_idle": {
           "default": false,
           "description": "Also wait for network quiet when a wait_selector is set.",
