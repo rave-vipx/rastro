@@ -24,12 +24,23 @@ from rastro.application.job_repair import repair_job_source
 from rastro.application.model_recipes import ModelAnswer, recipe_for_page
 from rastro.application.recipe_diff import with_diffs
 from rastro.domain.job_fields import build_job_schema
-from rastro.domain.models import Limits
+from rastro.domain.models import ConfigurationError, Limits
 from rastro.ports.model import ModelPort
-from rastro.studio import files
+from rastro.studio import files, wizard_more
+from rastro.studio.network_capture import endpoints
 from rastro.studio.routes_repair import MAX_SOURCES
 from rastro.studio.routes_wizard import MAX_ROWS, _cut, _fields
-from rastro.studio.web import Refused, Studio, body, integer, optional_text, plain, reply, text
+from rastro.studio.web import (
+    Refused,
+    Studio,
+    body,
+    flag,
+    integer,
+    optional_text,
+    plain,
+    reply,
+    text,
+)
 
 MAX_FIELDS = 30
 
@@ -61,6 +72,14 @@ def _page_answer(answer: ModelAnswer) -> dict[str, Any]:
     }
 
 
+async def _loaded_json(url: str, studio: Studio) -> tuple[Any, ...]:
+    """The JSON the page loads in a browser; none when no browser is available."""
+    try:
+        return await run_in_threadpool(wizard_more._captured, url, studio)
+    except (ImportError, OSError, ValueError, ConfigurationError):
+        return ()
+
+
 def routes(studio: Studio) -> list[Route]:
     def model() -> ModelPort:
         if studio.model is None:
@@ -74,6 +93,7 @@ def routes(studio: Studio) -> list[Route]:
         data = await body(request)
         port = model()
         schema = build_job_schema(_fields([dict.fromkeys(_names(data), "")]))
+        json_offers: list[Any] = []
         page = optional_text(data, "page")
         url = optional_text(data, "url")
         if page is not None:
@@ -85,10 +105,24 @@ def routes(studio: Studio) -> list[Route]:
                 lambda: html_from_url(url, acquisition=studio.acquisition)
             )
             studio.url_preview = (url, studio.clock(), fetched)
-            answer = await recipe_for_page(port, fetched.html, schema, url=fetched.final_url)
+            seen = await _loaded_json(url, studio) if flag(data, "network") else ()
+            answer = await recipe_for_page(
+                port,
+                fetched.html,
+                schema,
+                url=fetched.final_url,
+                endpoints=[e.as_data() for e in endpoints(seen)],
+            )
+            json_offers = await run_in_threadpool(
+                wizard_more._offers, seen, tuple(schema.model_fields)
+            )
         else:
             raise Refused(400, "missing_url")
-        return reply({**_page_answer(answer), "remote": studio.model_remote})
+        reply_data = {**_page_answer(answer), "remote": studio.model_remote}
+        if json_offers:  # a JSON recipe over the page's own data is preferred to a CSS one
+            reply_data["prefer_json"] = [o for o in json_offers if o["covers"]]
+            reply_data["data_trust"] = "untrusted_source_data"
+        return reply(reply_data)
 
     async def repair(request: Request) -> Response:
         data = await body(request)
