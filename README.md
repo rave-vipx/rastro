@@ -23,7 +23,7 @@ does the rest.
 
 See the [Studio guide](https://github.com/rave-vipx/rastro/blob/main/docs/studio.md) for the local browser interface.
 
-**AI writes the scraper once, recipes keep it running.**
+**AI writes the scraper once, recipes keep it running.** AI writes the recipe once; runs never call a model.
 
 ## The recipe loop
 

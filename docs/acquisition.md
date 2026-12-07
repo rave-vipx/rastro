@@ -70,7 +70,7 @@ emit a warning; use the selector configuration above when warnings are errors.
 | `allow_http` | `False` | HTTPS by default; explicit opt-in permits HTTP on port 80. HTTPS redirects never downgrade. |
 | `max_concurrency` | `4` | Global active DNS/transfer slots per client; one active request per host. |
 | `max_sources` | `100` | Maximum sources per batch; excessive batches raise `ResourceLimitError`. |
-| `min_interval_seconds` | `1` | Minimum time after a host request completes before its next request begins. |
+| `min_interval_seconds` | `1` | Minimum time after a host request completes before its next request begins. For large catalogs use a conservative profile of `5` to `10`. |
 | `request_timeout_seconds` | `15` | Deadline covering DNS resolution and all address attempts for one request. |
 | `operation_timeout_seconds` | `60` | Deadline covering acquisition, including queues, robots, redirects, and backoff. |
 | `max_requests` | `30` | Attempt budget per source, including robots, redirects, retries, address fallback, and failed DNS attempts. |
@@ -391,6 +391,11 @@ lookup. Each host holds at most 50 cookies, each bounded to 4,096 UTF-8 bytes
 including attributes. Oversized, malformed and excess cookies are dropped; the jar
 counts drops without echoing their contents. curl's own cookie handling remains
 disabled, and separate `Set-Cookie` response headers are preserved.
+
+A page that needs a person (a login or a verification) is the exception to "no login flows":
+`rastro job login JOB` opens a headed Chromium, lets you sign in, and saves the browser profile
+for later runs ([ADR 0047](decisions/0047-human-login-checkpoint.md)). An unattended run that
+needs it ends `needs_human` instead of guessing.
 
 ## Spider
 

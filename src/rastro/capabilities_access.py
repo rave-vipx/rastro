@@ -32,4 +32,14 @@ ACCESS_CAPABILITIES: tuple[Capability, ...] = (
         instead_of="calling Scrapling fetchers, sessions or browser tools directly",
         docs="docs/engines.md#scrapling-capability-map",
     ),
+    Capability(
+        task="Scrape pages that detect plain browsers, or show a Turnstile check",
+        use='`[acquisition.browser] engine = "camoufox"` (extra `rastro-engine[camoufox]`) with '
+        '`display = "headless"|"virtual"` for `stealth`; the `solve_challenges` grant plus '
+        "`challenges.cloudflare.com` in `allowed_hosts` lets the `challenge` level click Turnstile",
+        limits="Operator grants; `max_level` is respected; no third-party solver; an unsolved "
+        "challenge stays `challenge_unsolved`; untested on live sites",
+        instead_of="installing and driving Camoufox or a Turnstile clicker yourself",
+        docs="docs/browser.md#camoufox",
+    ),
 )

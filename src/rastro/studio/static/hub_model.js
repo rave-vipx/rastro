@@ -8,7 +8,7 @@ export const CAPABILITIES = [
   "real_chrome", "cdp", "solver_plugins",
 ];
 // Touch the person's own browser or code: only the command line can allow these.
-export const GRANT_ONLY = ["persistent_session", "real_chrome", "cdp", "solver_plugins"];
+export const GRANT_ONLY = ["persistent_session", "real_chrome", "cdp", "solver_plugins", "archive_sessions"];
 
 export function daysSince(iso, today = new Date()) {
   const then = Date.parse(`${iso}T00:00:00Z`);

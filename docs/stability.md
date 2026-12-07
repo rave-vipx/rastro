@@ -68,6 +68,9 @@ across patch releases, and get at least one minor release of warnings before a c
 - **SQLite stores** (recipe memory and datasets). Newer releases open files written by older
   releases and migrate them forward in a transaction. Downgrading is not supported: an older
   release refuses a file with a newer schema version instead of guessing.
+- **Additive side tables.** `archive_*` (raw page archive, ADR 0043) and `trace_*` (run trace,
+  ADR 0044) are new tables in dataset files; older files gain them on first use and nothing
+  existing changes. `/api/trace` is a Studio route and, like the other Studio routes, not public.
 - **MCP tool names and arguments** served by `rastro mcp`, with the same JSON results as the
   equivalent CLI commands.
 
