@@ -7,7 +7,7 @@ import signal
 import threading
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import structlog
@@ -23,6 +23,7 @@ from rastro.application.run_lock import (
     read_checkpoint,
     source_key,
 )
+from rastro.application.scheduler_policy import busy_wait, missed_slot_skipped
 from rastro.domain.dataset import SourceStatus
 from rastro.domain.job_load import JobLoadResult
 from rastro.domain.job_results import JobExitCode
@@ -33,7 +34,6 @@ from rastro.domain.schedule import due_sources, next_sleep_seconds, source_evide
 _LOG = structlog.wrap_logger(
     logging.getLogger("rastro"), processors=[structlog.processors.JSONRenderer()]
 )
-_BUSY_RETRY_SECONDS = 30.0  # wait before retrying a tick whose dataset another run holds
 
 
 @contextmanager
@@ -182,39 +182,46 @@ def watch_job(
     timeout = job.acquisition.operation_timeout_seconds if job.acquisition is not None else 60.0
     attempted: dict[str, SourceStatus] = {}
     ticks = 0
+    planned: datetime | None = None
     with _signal_guard(stop.set), stealth_notice_given():  # the CLI reported the flag
         while not stop.is_set():
             now, skipped = clock_fn(), False
-            try:
-                with dataset_lock(
-                    raw_path, timeout_seconds=timeout, source_count=len(job.sources), clock=clock_fn
-                ):
-                    exit_code = _run_tick(
-                        file,
+            if missed_slot_skipped(job, attempted, planned, now):
+                exit_code = int(JobExitCode.SUCCESS)
+            else:
+                try:
+                    with dataset_lock(
                         raw_path,
-                        job,
-                        now,
-                        attempted,
-                        drift=drift,
-                        allow_absolute_paths=allow_absolute_paths,
-                        allow_remote=allow_remote,
-                        allow_egress=allow_egress,
-                        allow_stealth=allow_stealth,
-                        allow_env=allow_env_tuple,
-                        allow_private_network=allow_private_network,
-                        allow_ports=ports,
-                        ignore_robots=robots,
-                        max_model_cost=max_model_cost,
-                        model_cost_per_call=model_cost_per_call,
-                        should_stop=stop.is_set,
-                        on_tick=on_tick,
-                        load_runner=load_runner,
-                    )
-            except RunInProgressError:
-                if once:
-                    raise
-                _LOG.warning("watch_tick_skipped", reason="run_in_progress")
-                exit_code, skipped = int(JobExitCode.NEEDS_ATTENTION), True
+                        timeout_seconds=timeout,
+                        source_count=len(job.sources),
+                        clock=clock_fn,
+                    ):
+                        exit_code = _run_tick(
+                            file,
+                            raw_path,
+                            job,
+                            now,
+                            attempted,
+                            drift=drift,
+                            allow_absolute_paths=allow_absolute_paths,
+                            allow_remote=allow_remote,
+                            allow_egress=allow_egress,
+                            allow_stealth=allow_stealth,
+                            allow_env=allow_env_tuple,
+                            allow_private_network=allow_private_network,
+                            allow_ports=ports,
+                            ignore_robots=robots,
+                            max_model_cost=max_model_cost,
+                            model_cost_per_call=model_cost_per_call,
+                            should_stop=stop.is_set,
+                            on_tick=on_tick,
+                            load_runner=load_runner,
+                        )
+                except RunInProgressError:
+                    if once:
+                        raise
+                    _LOG.warning("watch_tick_skipped", reason="run_in_progress")
+                    exit_code, skipped = int(JobExitCode.NEEDS_ATTENTION), True
             ticks += 1
             if stop.is_set():
                 return int(JobExitCode.SUCCESS)
@@ -223,6 +230,10 @@ def watch_job(
             statuses = _merged_statuses(
                 raw_path, job, attempted, allow_remote=allow_remote, allow_env=allow_env_tuple
             )
-            wait = next_sleep_seconds(job, statuses, clock_fn(), job_path=file)
-            sleep_fn(max(wait, _BUSY_RETRY_SECONDS) if skipped else wait)
+            at = clock_fn()
+            wait = next_sleep_seconds(job, statuses, at, job_path=file)
+            if skipped:
+                wait = busy_wait(job, wait)
+            planned = at + timedelta(seconds=wait)
+            sleep_fn(wait)
     return int(JobExitCode.SUCCESS)

@@ -2626,6 +2626,32 @@
           ],
           "default": null,
           "title": "Jitter"
+        },
+        "missed": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "\"skip\" (default) ignores runs missed while asleep; \"catch_up_once\" runs once after waking.",
+          "title": "Missed"
+        },
+        "overlap": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "\"skip\" (default) drops a run while another holds the dataset; \"queue\" keeps one pending run.",
+          "title": "Overlap"
         }
       },
       "required": [
