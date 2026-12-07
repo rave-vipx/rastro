@@ -159,13 +159,24 @@
         "persistent_session",
         "real_chrome",
         "cdp",
-        "solver_plugins"
+        "solver_plugins",
+        "archive_sessions"
       ],
       "type": "string"
     },
     "CapturePattern": {
       "maxLength": 256,
       "minLength": 1,
+      "type": "string"
+    },
+    "Cause": {
+      "enum": [
+        "environment",
+        "access",
+        "page_change",
+        "recipe",
+        "data"
+      ],
       "type": "string"
     },
     "ChangeKind": {
@@ -858,6 +869,28 @@
         "3"
       ],
       "type": "string"
+    },
+    "InventoryUrl": {
+      "additionalProperties": false,
+      "description": "A detail URL of the inventory: host and path only, never a query.",
+      "properties": {
+        "host": {
+          "maxLength": 253,
+          "title": "Host",
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 256,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "host",
+        "path"
+      ],
+      "title": "InventoryUrl",
+      "type": "object"
     },
     "Issue": {
       "additionalProperties": false,
@@ -1722,11 +1755,30 @@
           "title": "Kind",
           "type": "string"
         },
+        "notes": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "title": "Notes",
+          "type": "array"
+        },
         "open_drift": {
           "default": 0,
           "minimum": 0,
           "title": "Open Drift",
           "type": "integer"
+        },
+        "origin": {
+          "default": "live",
+          "enum": [
+            "live",
+            "reextract"
+          ],
+          "title": "Origin",
+          "type": "string"
         },
         "schema_version": {
           "const": 1,
@@ -2122,6 +2174,17 @@
           ],
           "default": null
         },
+        "cause": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cause"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "crawl": {
           "anyOf": [
             {
@@ -2167,6 +2230,19 @@
           "pattern": "^[a-z0-9](?:[a-z0-9.:\\[\\]-]{0,252}[a-z0-9\\]])?$",
           "title": "Host",
           "type": "string"
+        },
+        "next_step": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Step"
         },
         "outcome": {
           "$ref": "#/$defs/Outcome"
@@ -2293,6 +2369,52 @@
       "title": "SourceTiming",
       "type": "object"
     },
+    "SpiderInventory": {
+      "additionalProperties": false,
+      "description": "The run's change in the job's URL set (``[spider] inventory = true``).\n\n``new`` was absent before; ``gone`` was absent from two consecutive complete runs. Rows\nare capped; the counts are exact.",
+      "properties": {
+        "gone": {
+          "items": {
+            "$ref": "#/$defs/InventoryUrl"
+          },
+          "maxItems": 600,
+          "title": "Gone",
+          "type": "array"
+        },
+        "gone_count": {
+          "minimum": 0,
+          "title": "Gone Count",
+          "type": "integer"
+        },
+        "new": {
+          "items": {
+            "$ref": "#/$defs/InventoryUrl"
+          },
+          "maxItems": 600,
+          "title": "New",
+          "type": "array"
+        },
+        "new_count": {
+          "minimum": 0,
+          "title": "New Count",
+          "type": "integer"
+        },
+        "total": {
+          "minimum": 0,
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "new_count",
+        "gone_count",
+        "new",
+        "gone"
+      ],
+      "title": "SpiderInventory",
+      "type": "object"
+    },
     "SpiderPage": {
       "additionalProperties": false,
       "description": "One discovered URL and what became of it: host and path only, never a query.",
@@ -2362,6 +2484,17 @@
           "minimum": 0,
           "title": "Discovered",
           "type": "integer"
+        },
+        "inventory": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SpiderInventory"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "outcomes": {
           "additionalProperties": {

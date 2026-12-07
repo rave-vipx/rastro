@@ -111,4 +111,14 @@ RECIPES_CAPABILITIES: tuple[Capability, ...] = (
         instead_of="committing captured third-party pages as test fixtures",
         docs="docs/mock-lab.md",
     ),
+    Capability(
+        task="Prefer the JSON a page loads over scraping its HTML",
+        use="Studio's `/api/ai/suggest` takes `network` (the JSON and XHR endpoints the page "
+        "loads, listed as `endpoints` in the offers reply) and `prefer_json` to propose a JSON "
+        "recipe before a CSS one",
+        limits="Needs the `network_capture` grant; `prefer_json` is deterministic and has no "
+        "Studio screen yet; endpoint text is untrusted data",
+        instead_of="reading a site's XHR calls by hand",
+        docs="docs/network-recipes.md",
+    ),
 )

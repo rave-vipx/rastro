@@ -39,6 +39,7 @@ __all__ = [
     "crawl_key",
     "crawl_state",
     "seen_key",
+    "state_location",
 ]
 
 _LOG = structlog.wrap_logger(
@@ -117,6 +118,15 @@ def checkpoint_store(start_url: str, spider: SpiderPolicy) -> CheckpointStore | 
         return None
     key = hashlib.sha256(f"{state.job}\n{page_identity(start_url)}".encode()).hexdigest()
     return CheckpointStore(state.folder.joinpath(*_FOLDER, f"{key[:32]}.json"), key)
+
+
+def state_location(start_url: str) -> tuple[Path, str] | None:
+    """The job's private crawl folder and a key for ``start_url``, or ``None`` without state."""
+    state = _STATE.get()
+    if state is None:
+        return None
+    key = hashlib.sha256(f"{state.job}\n{page_identity(start_url)}".encode()).hexdigest()
+    return state.folder.joinpath(*_FOLDER), key
 
 
 @dataclass(frozen=True)

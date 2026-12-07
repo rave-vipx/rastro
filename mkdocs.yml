@@ -74,6 +74,11 @@ nav:
       - Overview: decisions/index.md
       - Acquisition ladder cap: decisions/0041-job-ladder-cap.md
       - Extraction language 1.1: decisions/0042-extraction-language-1-1.md
+      - Raw page archive: decisions/0043-raw-page-archive.md
+      - Run trace: decisions/0044-run-trace.md
+      - Camoufox engine: decisions/0045-camoufox-engine.md
+      - Turnstile handling: decisions/0046-turnstile-handling.md
+      - Human login checkpoint: decisions/0047-human-login-checkpoint.md
       - Acquisition ladder and solver plugins: decisions/0039-acquisition-ladder.md
       - Crawl checkpoints: decisions/0040-crawl-checkpoint.md
       - HTTP transport and impersonation: decisions/0038-http-transport.md

@@ -66,6 +66,8 @@ def hint(report: RunReport | None, url: str) -> dict[str, Any] | None:
             return {"key": "repair_waiting"}
         if repair.drift in ("elevated", "high"):
             return {"key": "drift"}
+    if item.cause is not None and item.outcome not in ("success", "unchanged"):
+        return {"key": "cause", "cause": item.cause, "next_step": item.next_step}
     return None
 
 

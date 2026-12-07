@@ -204,7 +204,9 @@ class AcquisitionPolicy(RedactedContract):
     def floor_level(self) -> LadderLevel:
         """The level the job's own policy already asks for; its own proxy rotation is kept
         on every level, so it does not raise the floor."""
-        if self.render == "stealth":
+        if self.render == "stealth" or (
+            self.render == "browser" and self.browser.engine == "camoufox"
+        ):
             return "challenge" if self.solve_challenges else "stealth"
         if self.render == "browser":
             return "browser"

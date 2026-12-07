@@ -42,6 +42,27 @@ class SpiderPage(Contract):
     records: int = Field(default=0, ge=0)
 
 
+class InventoryUrl(Contract):
+    """A detail URL of the inventory: host and path only, never a query."""
+
+    host: str = Field(max_length=253)
+    path: str = Field(max_length=256)
+
+
+class SpiderInventory(Contract):
+    """The run's change in the job's URL set (``[spider] inventory = true``).
+
+    ``new`` was absent before; ``gone`` was absent from two consecutive complete runs. Rows
+    are capped; the counts are exact.
+    """
+
+    total: int = Field(ge=0)  # URLs in the set after this run
+    new_count: int = Field(ge=0)
+    gone_count: int = Field(ge=0)
+    new: tuple[InventoryUrl, ...] = Field(max_length=MAX_REPORTED_PAGES)
+    gone: tuple[InventoryUrl, ...] = Field(max_length=MAX_REPORTED_PAGES)
+
+
 class SpiderReport(Contract):
     """Every attempted page in discovery order, capped; ``unreported`` counts the rest."""
 
@@ -52,3 +73,4 @@ class SpiderReport(Contract):
     outcomes: dict[SpiderOutcome, Annotated[int, Field(ge=0)]] = Field(
         default_factory=dict, exclude_if=lambda value: not value
     )
+    inventory: SpiderInventory | None = Field(default=None, exclude_if=lambda value: value is None)

@@ -102,8 +102,12 @@ class _JobAcquisition:
         return result
 
 
-def renderer_for(mode: str) -> BrowserRenderer:
+def renderer_for(mode: str, engine: str = "chromium") -> BrowserRenderer:
     """Import and build only the renderer this mode needs: stealth stays unbuilt unless asked."""
+    if engine == "camoufox":
+        from rastro.adapters.camoufox_engine import CamoufoxEngine
+
+        return CamoufoxEngine()
     if mode == "stealth":
         from rastro.adapters.scrapling_stealth import ScraplingStealth
 
@@ -120,7 +124,7 @@ def browser_acquirer(policy: AcquisitionPolicy) -> AcquisitionPort:
         from rastro.adapters.http import CurlTransport
         from rastro.application.browser_acquisition import BrowserAcquirer
 
-        renderer = renderer_for(policy.render)
+        renderer = renderer_for(policy.render, policy.browser.engine)
     except ModuleNotFoundError:
         raise ConfigurationError("This needs rastro-engine[browser]") from None
     return BrowserAcquirer(
@@ -140,7 +144,8 @@ def job_acquisition(
         return supplied
     assert job.acquisition is not None
     renderers = {
-        mode: renderer_for(mode) for mode in {*modes.values(), job.acquisition.render} - {"http"}
+        mode: renderer_for(mode, job.acquisition.browser.engine)
+        for mode in {*modes.values(), job.acquisition.render} - {"http"}
     }
     from rastro.adapters.dns import SystemResolver
     from rastro.adapters.http import CurlTransport

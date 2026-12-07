@@ -114,11 +114,13 @@ def metric_from_result(
     *,
     inconsistent: bool = False,
     cap_value: int | None = None,
+    strategy: str | None = None,
 ) -> RunMetric:
     """The row for one source result; ``required`` names the job's required fields.
 
     ``rejected`` counts records that failed validation, plus every record of a source whose
     batch a consistency rule refused (``inconsistent``): none of them reached the dataset.
+    ``strategy`` overrides the recipe origin, for example ``reextract`` for archived pages.
     """
     m = result.metrics
     attempts = result.recipe_attempts
@@ -127,7 +129,7 @@ def metric_from_result(
         run_id=run_id,
         source_url=result.source_url,
         host=urlsplit(result.source_url).hostname or "",
-        strategy=attempts[-1].origin if attempts else "explicit",
+        strategy=strategy or (attempts[-1].origin if attempts else "explicit"),
         started_at=result.started_at,
         finished_at=result.completed_at,
         outcome=result.status.value,

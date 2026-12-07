@@ -265,6 +265,40 @@
       "title": "AfterObservation",
       "type": "object"
     },
+    "ArchiveSpec": {
+      "additionalProperties": false,
+      "description": "Keep each fetched body of a job's URL sources so `rastro job reextract` can replay them.\n\nOff unless ``enabled = true``. The archive never holds headers or cookies, and pages of\nauthenticated sessions are skipped unless the operator grants ``archive_sessions``.\nEviction runs after every run: by age, then oldest first until size and page count fit.",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "max_days": {
+          "default": 30,
+          "maximum": 3650,
+          "minimum": 1,
+          "title": "Max Days",
+          "type": "integer"
+        },
+        "max_mb": {
+          "default": 200,
+          "maximum": 10240,
+          "minimum": 1,
+          "title": "Max Mb",
+          "type": "integer"
+        },
+        "max_pages": {
+          "default": 5000,
+          "maximum": 1000000,
+          "minimum": 1,
+          "title": "Max Pages",
+          "type": "integer"
+        }
+      },
+      "title": "ArchiveSpec",
+      "type": "object"
+    },
     "BooleanField": {
       "additionalProperties": false,
       "properties": {
@@ -349,11 +383,67 @@
           "description": "Environment variable holding a remote browser DevTools URL; grant-only.",
           "title": "Cdp Url Env"
         },
+        "checkpoint": {
+          "anyOf": [
+            {
+              "const": "login",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Pause for a human login in a headed browser; needs session_profile.",
+          "title": "Checkpoint"
+        },
+        "checkpoint_max_age_days": {
+          "default": 30,
+          "description": "Days a saved login stays valid before a new one.",
+          "maximum": 365,
+          "minimum": 1,
+          "title": "Checkpoint Max Age Days",
+          "type": "integer"
+        },
+        "checkpoint_url": {
+          "anyOf": [
+            {
+              "maxLength": 2048,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "https URL of an allowed host the login opens; the source URL when unset.",
+          "title": "Checkpoint Url"
+        },
         "disable_resources": {
           "default": true,
           "description": "Skip images, media and fonts; false loads them.",
           "title": "Disable Resources",
           "type": "boolean"
+        },
+        "display": {
+          "default": "headless",
+          "description": "Camoufox only: virtual runs headful on a virtual display (Linux).",
+          "enum": [
+            "headless",
+            "virtual"
+          ],
+          "title": "Display",
+          "type": "string"
+        },
+        "engine": {
+          "default": "chromium",
+          "description": "Browser engine; camoufox renders at the stealth level and needs that grant.",
+          "enum": [
+            "chromium",
+            "camoufox"
+          ],
+          "title": "Engine",
+          "type": "string"
         },
         "network_idle": {
           "default": false,
@@ -2626,6 +2716,32 @@
           ],
           "default": null,
           "title": "Jitter"
+        },
+        "missed": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "\"skip\" (default) ignores runs missed while asleep; \"catch_up_once\" runs once after waking.",
+          "title": "Missed"
+        },
+        "overlap": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "\"skip\" (default) drops a run while another holds the dataset; \"queue\" keeps one pending run.",
+          "title": "Overlap"
         }
       },
       "required": [
@@ -2779,6 +2895,12 @@
           "default": null,
           "description": "Reject matching decoded paths before the page cap (linear-time regex).",
           "title": "Deny Pattern"
+        },
+        "inventory": {
+          "default": false,
+          "description": "Keep the URLs this crawl admits as the job's URL set and report the new and gone ones each run (gone: absent from two consecutive complete runs).",
+          "title": "Inventory",
+          "type": "boolean"
         },
         "link_field": {
           "anyOf": [
@@ -3184,6 +3306,17 @@
       "anyOf": [
         {
           "$ref": "#/$defs/AcquisitionPolicy"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "archive": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ArchiveSpec"
         },
         {
           "type": "null"

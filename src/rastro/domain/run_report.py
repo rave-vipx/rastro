@@ -13,6 +13,7 @@ from pydantic import AwareDatetime, Field, field_validator, model_validator
 
 from rastro.domain.capability_grants import Capability
 from rastro.domain.dataset import ChangeKind
+from rastro.domain.failure_cause import Cause
 from rastro.domain.results import Outcome
 from rastro.domain.source_notes import (
     CODE_PATTERN,
@@ -65,6 +66,8 @@ class SourceReport(Contract):
     outcome: Outcome
     reason: SourceReason
     detail: Code | None = None
+    cause: Cause | None = Field(default=None, exclude_if=lambda v: v is None)
+    next_step: str | None = Field(default=None, max_length=200, exclude_if=lambda v: v is None)
     pages: Count = 0
     records_accepted: Count = 0
     records_rejected: Count = 0
@@ -114,6 +117,12 @@ class RunReport(Contract):
     totals: RunTotals
     capabilities_used: tuple[Capability, ...] = ()
     open_drift: Count = 0
+    origin: Literal["live", "reextract"] = Field(default="live", exclude_if=lambda v: v == "live")
+    """``reextract`` when the pages came from the page archive, not from the network."""
+    notes: tuple[Annotated[str, Field(max_length=200)], ...] = Field(
+        default=(), max_length=16, exclude_if=lambda v: not v
+    )
+    """Fixed sentences about the run itself (for example archive skips); never page content."""
 
     @field_validator("job")
     @classmethod

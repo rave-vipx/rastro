@@ -70,7 +70,7 @@ emit a warning; use the selector configuration above when warnings are errors.
 | `allow_http` | `False` | HTTPS by default; explicit opt-in permits HTTP on port 80. HTTPS redirects never downgrade. |
 | `max_concurrency` | `4` | Global active DNS/transfer slots per client; one active request per host. |
 | `max_sources` | `100` | Maximum sources per batch; excessive batches raise `ResourceLimitError`. |
-| `min_interval_seconds` | `1` | Minimum time after a host request completes before its next request begins. |
+| `min_interval_seconds` | `1` | Minimum time after a host request completes before its next request begins. For large catalogs use a conservative profile of `5` to `10`. |
 | `request_timeout_seconds` | `15` | Deadline covering DNS resolution and all address attempts for one request. |
 | `operation_timeout_seconds` | `60` | Deadline covering acquisition, including queues, robots, redirects, and backoff. |
 | `max_requests` | `30` | Attempt budget per source, including robots, redirects, retries, address fallback, and failed DNS attempts. |
@@ -392,6 +392,11 @@ including attributes. Oversized, malformed and excess cookies are dropped; the j
 counts drops without echoing their contents. curl's own cookie handling remains
 disabled, and separate `Set-Cookie` response headers are preserved.
 
+A page that needs a person (a login or a verification) is the exception to "no login flows":
+`rastro job login JOB` opens a headed Chromium, lets you sign in, and saves the browser profile
+for later runs ([ADR 0047](decisions/0047-human-login-checkpoint.md)). An unattended run that
+needs it ends `needs_human` instead of guessing.
+
 ## Spider
 
 A job's `[spider]` table (`mode = "spider"`, see [Spider in jobs](jobs.md#spider)) follows
@@ -482,7 +487,9 @@ needs the grant for its origin, such as `--allow-untrusted mcp:stealth` (see
 [Capabilities and input origin](#capabilities-and-input-origin)). Cloudflare solving is
 off unless `[acquisition] solve_challenges = true`; it is the `solve_challenges`
 capability. Challenge domains must also be explicitly allowlisted; there is no
-third-party solver.
+third-party solver. At the challenge level a Turnstile widget (allowlist
+`challenges.cloudflare.com`) is waited out for five seconds, then clicked at most three times;
+if it never passes the run ends `challenge_unsolved` ([ADR 0046](decisions/0046-turnstile-handling.md)).
 
 A URL the job does not declare (for example a next page) uses the render mode shared by
 the declared sources on the same exact host, else the `[acquisition]` default; a stealth

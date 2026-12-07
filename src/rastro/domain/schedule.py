@@ -22,6 +22,7 @@ if TYPE_CHECKING:
 _DURATION_RE = re.compile(r"^([0-9]+)([smhd])$")
 _TIME_RE = re.compile(r"^[0-9]{2}:[0-9]{2}$")
 _UNITS = {"s": 1, "m": 60, "h": 3_600, "d": 86_400}
+_POLICIES = {"overlap": ("skip", "queue"), "missed": ("skip", "catch_up_once")}
 MIN_EVERY, MAX_EVERY = timedelta(minutes=1), timedelta(days=30)
 
 
@@ -59,13 +60,25 @@ class ScheduleSpec(RedactedContract):
         description='Time of day as "HH:MM" in the job timezone; needs every in whole days.',
     )
     jitter: StrictStr | None = Field(default=None, exclude_if=lambda v: v is None)
+    overlap: StrictStr | None = Field(
+        default=None,
+        exclude_if=lambda v: v is None,
+        description='"skip" (default) drops a run while another holds the dataset; '
+        '"queue" keeps one pending run.',
+    )
+    missed: StrictStr | None = Field(
+        default=None,
+        exclude_if=lambda v: v is None,
+        description='"skip" (default) ignores runs missed while asleep; '
+        '"catch_up_once" runs once after waking.',
+    )
 
     @model_validator(mode="wrap")
     @classmethod
     def validate_schedule(cls, data: Any, handler: ModelWrapValidatorHandler[Self]) -> Self:
         if (
             not isinstance(data, dict)
-            or set(data) - {"every", "jitter", "at"}
+            or set(data) - {"every", "jitter", "at", "overlap", "missed"}
             or not data.get("every")
         ):
             raise ConfigurationError("Invalid [schedule] configuration", location="schedule")
@@ -76,6 +89,11 @@ class ScheduleSpec(RedactedContract):
             jitter_td = parse_duration(data["jitter"], location="schedule.jitter", allow_zero=True)
             if jitter_td > every_td / 4:
                 raise ConfigurationError("jitter exceeds every / 4", location="schedule.jitter")
+        for key, allowed in _POLICIES.items():
+            if data.get(key) is not None and data[key] not in allowed:
+                raise ConfigurationError(
+                    f"{key} must be one of: {', '.join(allowed)}", location=f"schedule.{key}"
+                )
         try:
             return handler(data)
         except ValidationError:
@@ -86,6 +104,14 @@ class ScheduleSpec(RedactedContract):
     @property
     def every_delta(self) -> timedelta:
         return parse_duration(self.every, location="schedule.every")
+
+    @property
+    def overlap_policy(self) -> str:
+        return self.overlap or "skip"
+
+    @property
+    def missed_policy(self) -> str:
+        return self.missed or "skip"
 
     @property
     def jitter_delta(self) -> timedelta:

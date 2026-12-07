@@ -39,7 +39,11 @@ def _parse_html(html: str) -> Selector:
         page = Selector(html, adaptive=False, huge_tree=False)
     except (ValueError, LxmlError):
         raise ConfigurationError("Invalid HTML document") from None
-    if page._root is None:
+    root = page._root
+    if root is None or (
+        len(root) == 0 and not (root.text or "").strip() and "<html" not in html.lower()
+    ):
+        # scrapling >= 0.5.2 synthesizes an empty <html> for comment-only input.
         raise ConfigurationError("Invalid HTML document")
     return page
 

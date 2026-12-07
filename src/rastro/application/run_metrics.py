@@ -20,6 +20,7 @@ def record_run_metrics(
     *,
     inconsistent: Sequence[bool] = (),
     job: Job | None = None,
+    strategy: str | None = None,
 ) -> bool:
     """Whether recording failed; stores without metrics (Postgres) record nothing.
 
@@ -34,7 +35,12 @@ def record_run_metrics(
             dataset,
             [
                 metric_from_result(
-                    run_id, r, required, inconsistent=bad, cap_value=cap_value(job, r)
+                    run_id,
+                    r,
+                    required,
+                    inconsistent=bad,
+                    cap_value=cap_value(job, r),
+                    strategy=strategy,
                 )
                 for r, bad in zip(results, refused, strict=True)
             ],
