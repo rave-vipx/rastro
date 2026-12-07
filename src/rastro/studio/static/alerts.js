@@ -3,6 +3,7 @@
 import { $, api, el, request, requireFile, show, switchView } from "./dom.js";
 import { issueText, lang, onLangChange, t, when } from "./i18n.js";
 import { sources } from "./sources.js";
+import { loadTrace, renderTrace } from "./trace.js";
 import { actionButton, chip, emptyState } from "./ui.js";
 
 const TONE = { failure: "fail", promote_refused: "fail", drift: "warn", cap: "warn", warning: "warn", quarantine: "warn" };
@@ -94,6 +95,7 @@ export async function loadAlerts() {
   }
   show("alerts-status", "");
   renderAlerts();
+  loadTrace();
 }
 
 export function resetAlerts() {
@@ -103,7 +105,7 @@ export function resetAlerts() {
 
 export function initAlerts() {
   $("alerts-refresh").addEventListener("click", () => loadAlerts());
-  onLangChange(renderAlerts);
+  onLangChange(() => { renderAlerts(); renderTrace(); });
 }
 
 // Per-site traffic light and sentence, from the hint the server derives from the run report.

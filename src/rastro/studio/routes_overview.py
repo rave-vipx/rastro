@@ -15,6 +15,7 @@ from starlette.routing import Route
 from rastro.studio.overview_alerts import alerts
 from rastro.studio.overview_data import job_state, sources
 from rastro.studio.overview_list import projects
+from rastro.studio.trace_view import latest_trace
 from rastro.studio.web import Studio, body, reply, text
 
 
@@ -34,7 +35,13 @@ def routes(studio: Studio) -> list[Route]:
         state = await run_in_threadpool(job_state, studio.root, path, job)
         return reply({"alerts": alerts(state, state.report)})
 
+    async def trace(request: Request) -> Response:
+        data = await body(request)
+        path, _, job = studio.load(text(data, "file"))
+        return reply({"trace": await run_in_threadpool(latest_trace, studio.root, path, job)})
+
     return [
+        studio.route("/api/trace", trace, post=True),
         studio.route("/api/projects", listing),
         studio.route("/api/sources", source_list, post=True),
         studio.route("/api/alerts", alert_list, post=True),

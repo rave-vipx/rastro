@@ -26,6 +26,7 @@ from rastro.application.model_budget import model_cost_override
 from rastro.application.operator_trust import operator_trust
 from rastro.application.run_lock import dataset_lock
 from rastro.application.run_report import report_for_load
+from rastro.application.run_trace_store import store_trace
 from rastro.application.success_samples import collect_successes
 from rastro.domain.dataset import DatasetStorageError
 from rastro.domain.job_load import JobLoadResult
@@ -196,7 +197,9 @@ def load_job_file(
         }
     )
     price = report.report.totals.model_cost_per_call if report.report else None
-    return loaded.model_copy(update={"report": report_for_load(file.name, report, loaded, price)})
+    built = report_for_load(file.name, report, loaded, price)
+    store_trace(raw_path, spec.name, job, report, built)
+    return loaded.model_copy(update={"report": built})
 
 
 def _load_acquirer(job: Job, conditional: ConditionalRequests | None) -> AcquisitionPort | None:
