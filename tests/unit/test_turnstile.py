@@ -35,14 +35,46 @@ class Mouse:
             self.page.token = True
 
 
+class Context:
+    def __init__(self):
+        self.jar = []
+
+    async def cookies(self):
+        return list(self.jar)
+
+
+class Document:
+    """A main-frame navigation response."""
+
+    def __init__(self, page, body):
+        self.frame, self._body = page.main_frame, body
+        self.request = type("Req", (), {"is_navigation_request": lambda self: True})()
+
+    async def text(self):
+        return self._body
+
+
 class Page:
     url = "https://site.example/"
+    main_frame = object()
+    context = None
 
     def __init__(self, *, widget=True, autopass_after=None, passes_on_click=None, body="<p>ok</p>"):
         self.frames = [Frame()] if widget else []
         self.clicks, self.waited, self.token = [], 0, False
         self.autopass_after, self.passes_on_click, self.body = autopass_after, passes_on_click, body
         self.mouse = Mouse(self)
+        self.context, self.listeners = Context(), []
+
+    def on(self, event, callback):
+        self.listeners.append(callback)
+
+    def remove_listener(self, event, callback):
+        self.listeners.remove(callback)
+
+    def navigate(self, body):
+        for callback in list(self.listeners):
+            callback(Document(self, body))
 
     async def evaluate(self, script):
         return self.token
@@ -101,16 +133,31 @@ async def test_capped_below_challenge_never_runs():
     assert page.clicks == [] and page.waited == 0
 
 
+CLEARANCE = {"name": "cf_clearance", "domain": ".site.example", "value": "x", "httpOnly": True}
+
+
 class Cleared(Page):
-    """The widget goes away and the body is clean once the checkbox is clicked."""
+    """After the click the page script drops the widget; ``signal`` is what the server did."""
+
+    def __init__(self, signal=None, **kw):
+        super().__init__(body="<div class='cf-turnstile'></div>", **kw)
+        self.signal = signal
 
     async def evaluate(self, script):
         return bool(self.clicks)
 
     async def wait_for_timeout(self, ms):
         await super().wait_for_timeout(ms)
-        if self.clicks:
+        if self.clicks and self.frames:
             self.frames, self.body = [], "<p>real page</p>"
+            if self.signal == "cookie":
+                self.context.jar.append(CLEARANCE)
+            elif self.signal == "js_cookie":
+                self.context.jar.append({**CLEARANCE, "httpOnly": False})
+            elif self.signal == "document":
+                self.navigate("<p>real page</p>")
+            elif self.signal == "challenge_document":
+                self.navigate("<div class='cf-turnstile'></div>")
 
 
 async def judged(page):
@@ -140,7 +187,29 @@ async def test_forged_token_is_unsolved():
 
 
 @pytest.mark.asyncio
-async def test_solved_only_when_markers_gone():
-    result = await judged(Cleared(body="<div class='cf-turnstile'></div>"))
+async def test_dom_removal_without_server_signal_is_unsolved():
+    with pytest.raises(AcquisitionError) as error:
+        await judged(Cleared())
+    assert error.value.code == "challenge_unsolved"
+    assert error.value.outcome is Outcome.ACCESS_RESTRICTION
+
+
+@pytest.mark.asyncio
+async def test_solved_with_httponly_clearance():
+    result = await judged(Cleared("cookie"))
     assert result.challenge_solved is True
     assert "cf-turnstile" not in result.body
+
+
+@pytest.mark.asyncio
+async def test_solved_with_new_clean_document():
+    assert (await judged(Cleared("document"))).challenge_solved is True
+    with pytest.raises(AcquisitionError):  # a new document that is still a challenge
+        await judged(Cleared("challenge_document"))
+
+
+@pytest.mark.asyncio
+async def test_js_set_clearance_cookie_not_httponly_is_unsolved():
+    with pytest.raises(AcquisitionError) as error:
+        await judged(Cleared("js_cookie"))
+    assert error.value.code == "challenge_unsolved"

@@ -18,12 +18,18 @@ one click on its checkbox. No third-party solver is acceptable.
 3. It runs only when `solve_challenges` is set (the capability gate has already checked the
    grant for the job's origin), `challenges.cloudflare.com` is on the job's allowlist, and
    `max_level` is at or above `challenge`.
-4. After a short settle, the page is re-read and judged by the unchanged challenge detector.
-   It counts as solved (`challenge_solved`) only when the Turnstile iframe and every
-   challenge marker are gone; otherwise the run ends `challenge_unsolved` (access
-   restriction), never an empty success, even if a token is present.
+4. After a short settle, the page is judged by the unchanged challenge detector, and the
+   Turnstile iframe must be gone. The DOM is page-controlled, so that is not enough:
+   `challenge_solved` also needs a signal from the server, either an HttpOnly `cf_clearance`
+   cookie for the page host that appeared during the attempt (read from the browser context,
+   value never logged), or a new main-frame document response seen in the browser's network
+   events whose body has no challenge marker. Otherwise the run ends `challenge_unsolved`
+   (access restriction), never an empty success.
 
 ## Consequences
 
 Deflare is an idea only, not a dependency. Clicks are bounded, so a source cannot be
 hammered. Operators must allowlist the Turnstile host to opt in.
+
+A site may still serve real content by its own choice. Whatever is returned goes through the
+usual extraction and validation gates, so a wrong page cannot become a successful record.
