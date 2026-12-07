@@ -165,7 +165,10 @@ class SQLitePageArchive:
             with suppress(OSError):
                 folder.chmod(0o700)
         temp = target.with_name(f".{digest}.{os.getpid()}.tmp")
-        descriptor = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+        # Windows has no O_NOFOLLOW (the symlink check above covers it) and needs O_BINARY.
+        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+        flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+        descriptor = os.open(temp, flags, 0o600)
         try:
             with os.fdopen(descriptor, "wb") as handle:
                 handle.write(data)

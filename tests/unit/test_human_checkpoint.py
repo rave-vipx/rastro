@@ -1,5 +1,6 @@
 """Human login checkpoint (N63, ADR 0047): a fake terminal and a fake browser."""
 
+import os
 import stat
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
@@ -100,10 +101,11 @@ async def test_checkpoint_saves_session_0600(profiles):
     assert fake.calls[0]["headed"] is True
     assert fake.calls[0]["user_data_dir"] == (profiles / "shop").resolve()
     directory = profiles / "shop"
-    assert stat.S_IMODE((directory / "Default" / "Cookies").stat().st_mode) == 0o600
-    assert stat.S_IMODE((directory / MARKER).stat().st_mode) == 0o600
-    assert stat.S_IMODE(directory.stat().st_mode) == 0o700
-    assert stat.S_IMODE((directory / "Default").stat().st_mode) == 0o700
+    if os.name != "nt":  # Windows has no POSIX modes; the folder's access rules apply
+        assert stat.S_IMODE((directory / "Default" / "Cookies").stat().st_mode) == 0o600
+        assert stat.S_IMODE((directory / MARKER).stat().st_mode) == 0o600
+        assert stat.S_IMODE(directory.stat().st_mode) == 0o700
+        assert stat.S_IMODE((directory / "Default").stat().st_mode) == 0o700
     datetime.fromisoformat((directory / MARKER).read_text())  # only a timestamp
     assert SECRET not in (directory / MARKER).read_text()
 
