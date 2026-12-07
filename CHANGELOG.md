@@ -4,7 +4,7 @@ All notable user-facing changes to Rastro are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](docs/stability.md). Versions before 0.6.0 were never published to a package registry.
 
-## [Unreleased]
+## [1.2.0] - 2026-12-07
 
 ### Added
 
