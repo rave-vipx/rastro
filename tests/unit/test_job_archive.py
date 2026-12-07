@@ -301,3 +301,27 @@ def test_reextract_cli(tmp_path, web, capsys):
     assert '"origin": "reextract"' in capsys.readouterr().out
     assert main(["job", "reextract", str(_job(tmp_path, ""))]) == 2
     assert "archive is not enabled" in capsys.readouterr().err
+
+
+def test_evict_never_unlinks_outside_archive(tmp_path):
+    """A crafted digest in the index cannot make eviction delete a file elsewhere (review R2-E)."""
+    db = tmp_path / "data.sqlite"
+    archive = SQLitePageArchive(db)
+    archive.put(
+        "d",
+        "s",
+        "https://a.example/",
+        "x",
+        fetched_at=datetime.now(UTC),
+        content_type="text/html",
+        status=200,
+        run_id="r",
+    )
+    outside = tmp_path / "outside"
+    outside.write_text("keep")
+    (tmp_path / "data.archive" / "aa" / "aa").mkdir(parents=True)
+    with closing(sqlite3.connect(db)) as conn, conn:
+        conn.execute("UPDATE archive_pages SET digest = ?", ("aa/../../../outside",))
+        conn.execute("UPDATE archive_pages SET fetched_at = ?", ("2000-01-01T00:00:00+00:00",))
+    archive.evict("d", ArchiveSpec(), datetime.now(UTC))
+    assert outside.read_text() == "keep"

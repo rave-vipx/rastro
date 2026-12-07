@@ -143,11 +143,15 @@ class SQLitePageArchive:
             )
             live = {r[0] for r in db.execute("SELECT DISTINCT digest FROM archive_pages")}
         for digest in {row[3] for row in rows if (row[0], row[1], row[2]) in doomed} - live:
+            if not _DIGEST.fullmatch(digest):  # a tampered index never names a path
+                continue
             with suppress(OSError):
                 self._file(digest).unlink()
         return len(doomed)
 
     def _file(self, digest: str) -> Path:
+        if not _DIGEST.fullmatch(digest):
+            raise DatasetStorageError("Invalid archive digest")
         return self._root / digest[:2] / digest
 
     def _write_file(self, digest: str, data: bytes) -> None:
