@@ -98,16 +98,25 @@ def validate_checkpoint(policy: AcquisitionPolicy) -> None:
         )
 
 
+_SKEW = timedelta(minutes=5)
+
+
 def _stamped_at(directory: Path) -> datetime | None:
+    """The stamp's time; ``None`` for anything but a plain, timezone-aware ISO timestamp."""
     try:
-        return datetime.fromisoformat((directory / MARKER).read_text().strip())
+        text = (directory / MARKER).read_text(encoding="utf-8")
+        if len(text) > 64 or text != text.strip():
+            return None
+        stamped = datetime.fromisoformat(text)
     except (OSError, ValueError):
         return None
+    return stamped if stamped.tzinfo is not None else None
 
 
 def _fresh(directory: Path, max_age_days: int, now: datetime) -> bool:
+    """A stamp from the future (beyond clock skew) is tampering, never a longer login."""
     stamped = _stamped_at(directory)
-    return stamped is not None and now - stamped <= timedelta(days=max_age_days)
+    return stamped is not None and -_SKEW <= now - stamped <= timedelta(days=max_age_days)
 
 
 def _lock_down(directory: Path) -> None:

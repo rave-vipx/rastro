@@ -44,9 +44,13 @@ hand.
 ## Consequences
 
 - Headed mode exists only in `adapters/headed_login.py`.
-- Login navigation is checked by allowlist but is not pinned to a resolved address (no
-  host-resolver rules), because the operator is present and sign-in pages load third-party
-  resources. The unattended run keeps every existing guard.
+- The headed window uses the headless path: `open_context(headed=True)` with the same
+  host-resolver pinning (`pin_destination`: allowlist, public addresses unless the job's
+  network grants allow private ones; a mixed answer is refused before any window opens), no
+  proxy discovery, and the same `NetworkGuard` request check. Popups and other pages are
+  blocked. The guard also skips images, media and fonts, so a login page may look plain.
+- A stamp is trusted only as a plain, timezone-aware ISO timestamp no later than now plus five
+  minutes; a future, naive or unparsable stamp means "login needed".
 - Chromium only. Camoufox profiles are not opened by the checkpoint; with `engine =
   "camoufox"` the login still uses Chromium and a Firefox profile is not filled.
 - Cookie expiry stays the browser's; the stamp only bounds how long Rastro trusts a login

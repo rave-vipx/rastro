@@ -1,8 +1,10 @@
 """The operator's terminal and a headed Chromium for the human login checkpoint (ADR 0047).
 
-Headed mode exists only here. Only navigation requests are checked against the job's
-allowlist; the page's own resources load normally so a login form can work. Closing the
-context flushes the profile to disk, which the caller then locks down.
+Headed mode exists only here. The window is opened by the same ``open_context`` and guarded
+by the same ``NetworkGuard`` as a headless render: every target is resolved and pinned
+through ``pin_destination`` (allowlist, public addresses unless granted), the browser maps
+only those addresses, and each request is checked. Only ``headless=False`` differs.
+Closing the context flushes the profile to disk, which the caller then locks down.
 """
 
 from __future__ import annotations
@@ -11,24 +13,29 @@ import asyncio
 import importlib
 import os
 import sys
+from contextlib import AsyncExitStack
 from pathlib import Path
 from typing import Any
 
-from rastro.adapters.browser_controls_apply import request_allowed
-from rastro.domain.acquisition import AcquisitionPolicy
+from rastro.adapters.playwright_browser import NetworkGuard
+from rastro.adapters.playwright_launch import open_context
+from rastro.application.destinations import pin_destination
+from rastro.domain.acquisition import AcquisitionPolicy, PinnedTarget
 from rastro.domain.models import ConfigurationError
+from rastro.ports.acquisition import Resolver
 
 __all__ = ["TerminalInteraction"]
 
 _INSTALL = "Install pip install 'rastro-engine[browser]' then playwright install chromium"
 _PROMPT = "Log in in the opened browser window, then press Enter here (or close the window)."
+_REQUESTS = 5_000  # a person browsing: the guard's budget is generous, never unlimited
 
 
 class TerminalInteraction:
-    """Interactive only on a real terminal outside CI; the browser module is injectable."""
+    """Interactive only on a real terminal outside CI; the browser module and DNS are injectable."""
 
-    def __init__(self, api: Any = None) -> None:
-        self._api = api
+    def __init__(self, api: Any = None, resolver: Resolver | None = None) -> None:
+        self._api, self._resolver = api, resolver
 
     @property
     def interactive(self) -> bool:
@@ -36,23 +43,36 @@ class TerminalInteraction:
 
     async def login(self, directory: Path, url: str, policy: AcquisitionPolicy) -> None:
         api = self._api or _playwright()
-        async with api.async_playwright() as driver:
-            context = await driver.chromium.launch_persistent_context(
-                str(directory),
-                headless=False,
-                accept_downloads=False,
-                service_workers="block",
-            )
+        targets = await self._pinned(url, policy)  # refuses an unsafe answer before any window
+        guard = NetworkGuard(policy)
+        guard.begin(policy.model_copy(update={"max_requests": _REQUESTS}))
+        async with AsyncExitStack() as stack:
+            driver = await stack.enter_async_context(api.async_playwright())
+            context = await open_context(stack, driver, targets, policy, headed=True)
             closed = asyncio.Event()
             context.on("close", lambda *_: closed.set())
-            try:
-                await context.route("**/*", _navigation_guard(policy))
-                page = context.pages[0] if context.pages else await context.new_page()
-                await page.goto(url)
-                print(_PROMPT, file=sys.stderr, flush=True)
-                await _enter_or_closed(closed)
-            finally:
-                await context.close()  # flushes cookies and storage into the profile
+            page = context.pages[0] if context.pages else await context.new_page()
+            await guard.setup(page)
+            await page.goto(targets[0].url)
+            print(_PROMPT, file=sys.stderr, flush=True)
+            await _enter_or_closed(closed)
+            # the stack closes the context last: that flushes cookies and storage
+
+    async def _pinned(self, url: str, policy: AcquisitionPolicy) -> tuple[PinnedTarget, ...]:
+        resolver = self._resolver or _system_resolver()
+        first = await pin_destination(url, policy, resolver)
+        rest = [
+            await pin_destination(f"https://{f'[{h}]' if ':' in h else h}/", policy, resolver)
+            for h in policy.allowed_hosts
+            if h != first.host
+        ]
+        return (first, *rest)
+
+
+def _system_resolver() -> Resolver:
+    from rastro.adapters.dns import SystemResolver
+
+    return SystemResolver()
 
 
 def _playwright() -> Any:
@@ -60,19 +80,6 @@ def _playwright() -> Any:
         return importlib.import_module("playwright.async_api")
     except ImportError:
         raise ConfigurationError(_INSTALL) from None
-
-
-def _navigation_guard(policy: AcquisitionPolicy) -> Any:
-    async def route(route: Any) -> None:
-        request = route.request
-        if request.is_navigation_request() and not request_allowed(
-            request.url, request.resource_type, policy
-        ):
-            await route.abort()
-        else:
-            await route.continue_()
-
-    return route
 
 
 async def _enter_or_closed(closed: asyncio.Event) -> None:

@@ -11,6 +11,7 @@ from rastro.application.browser_acquisition import BrowserAcquirer
 from rastro.application.human_checkpoint import (
     MARKER,
     CheckpointRefused,
+    _fresh,
     ensure_checkpoint,
     interactive_session,
     run_login,
@@ -182,34 +183,74 @@ def test_terminal_interaction_needs_a_tty_outside_ci(monkeypatch):
     assert TerminalInteraction().interactive is False
 
 
-@pytest.mark.asyncio
-async def test_headed_login_opens_headed_persistent_context(profiles, monkeypatch):
+class FakeResolver:
+    def __init__(self, *addresses):
+        self.addresses = addresses
+
+    async def resolve(self, host, port):
+        return self.addresses
+
+
+def fake_playwright():
     context = MagicMock()
     context.pages = []
     page = AsyncMock()
+    page.context = MagicMock(route=AsyncMock(), route_web_socket=AsyncMock())
+    page.context.new_cdp_session = AsyncMock(return_value=MagicMock(send=AsyncMock()))
     context.new_page = AsyncMock(return_value=page)
-    context.route = AsyncMock()
     context.close = AsyncMock()
     driver = MagicMock()
     driver.chromium.launch_persistent_context = AsyncMock(return_value=context)
     api = MagicMock()
     api.async_playwright.return_value.__aenter__ = AsyncMock(return_value=driver)
     api.async_playwright.return_value.__aexit__ = AsyncMock(return_value=None)
+    return api, driver, context, page
+
+
+@pytest.mark.asyncio
+async def test_headed_login_uses_pinned_destinations(profiles, monkeypatch):
+    api, driver, context, page = fake_playwright()
     monkeypatch.setattr("rastro.adapters.headed_login._enter_or_closed", AsyncMock())
     directory = profiles / "shop"
-    await TerminalInteraction(api).login(directory, URL, policy())
+    interaction = TerminalInteraction(api, FakeResolver("93.184.216.34"))
+    await interaction.login(directory, URL, policy())
     args, options = driver.chromium.launch_persistent_context.call_args
     assert args == (str(directory),)
     assert options["headless"] is False
+    flags = " ".join(options["args"])  # the headless path's pinning and proxy flags
+    assert "MAP shop.example 93.184.216.34" in flags
+    assert "MAP * ~NOTFOUND" in flags
+    assert "--no-proxy-server" in flags
+    assert options["service_workers"] == "block"
+    page.context.new_cdp_session.assert_awaited_once()  # the same DevTools Fetch guard
     page.goto.assert_awaited_once_with(URL)
     context.close.assert_awaited_once()
-    handler = context.route.call_args.args[1]
-    allowed, refused = MagicMock(), MagicMock()
-    for route, url in ((allowed, URL), (refused, "https://evil.example/")):
-        route.request.url = url
-        route.request.resource_type = "document"
-        route.request.is_navigation_request.return_value = True
-        route.abort, route.continue_ = AsyncMock(), AsyncMock()
-        await handler(route)
-    allowed.continue_.assert_awaited_once()
-    refused.abort.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("answer", [("127.0.0.1",), ("93.184.216.34", "10.0.0.5")])
+async def test_headed_login_refuses_rebinding(profiles, answer):
+    api, driver, _, _ = fake_playwright()
+    interaction = TerminalInteraction(api, FakeResolver(*answer))
+    with pytest.raises(AcquisitionError) as error:
+        await interaction.login(profiles / "shop", URL, policy())
+    assert error.value.code == "destination_denied"
+    driver.chromium.launch_persistent_context.assert_not_awaited()
+
+
+def test_checkpoint_future_stamp_is_expired(profiles):
+    directory = profiles / "shop"
+    directory.mkdir()
+    marker = directory / MARKER
+    now = datetime.now(UTC)
+    stamps = [
+        (now + timedelta(days=400)).isoformat(),  # future
+        datetime.now().replace(tzinfo=None).isoformat(),  # naive
+        "yesterday",
+        f" {now.isoformat()}\n",
+    ]
+    for stamp in stamps:
+        marker.write_text(stamp)
+        assert not _fresh(directory, 30, now)
+    marker.write_text((now + timedelta(minutes=2)).isoformat())  # small clock skew is fine
+    assert _fresh(directory, 30, now)

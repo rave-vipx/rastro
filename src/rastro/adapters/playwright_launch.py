@@ -26,8 +26,12 @@ async def open_context(
     driver: Any,
     targets: tuple[PinnedTarget, ...],
     policy: AcquisitionPolicy,
+    *,
+    headed: bool = False,
 ) -> Any:
     """One locked-down context: a remote browser, a persistent profile or a fresh launch.
+
+    ``headed`` shows the window of a persistent profile (the login checkpoint only).
 
     Closing is registered on ``stack``. The grants for the remote and profile paths were
     checked before any renderer existed.
@@ -49,6 +53,7 @@ async def open_context(
         launch["channel"] = "chrome"
     if controls.session_profile is not None:
         directory = profile_directory(controls.session_profile)
+        launch = {**launch, **({"headless": False} if headed else {})}
         context = await driver.chromium.launch_persistent_context(
             str(directory), **launch, **options
         )
