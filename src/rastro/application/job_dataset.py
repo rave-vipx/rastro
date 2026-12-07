@@ -28,6 +28,7 @@ from rastro.application.model_budget import model_cost_override
 from rastro.application.operator_trust import operator_trust
 from rastro.application.run_lock import dataset_lock
 from rastro.application.run_report import report_for_load
+from rastro.application.run_trace_store import store_trace
 from rastro.application.success_samples import collect_successes
 from rastro.domain.dataset import DatasetStorageError
 from rastro.domain.job_load import JobLoadResult
@@ -203,6 +204,7 @@ def load_job_file(
     if archive_spec is not None:
         notes = archive_pages(job, archive_for(raw_path, job), pages, archive_spec)
         final = final.model_copy(update={"notes": notes})
+    store_trace(raw_path, spec.name, job, report, final)
     return loaded.model_copy(update={"report": final})
 
 

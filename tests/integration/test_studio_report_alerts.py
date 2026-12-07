@@ -49,3 +49,17 @@ def test_logged_report_reaches_the_alerts_view(root: Path, client: TestClient) -
 
 def test_a_log_without_a_report_still_reads() -> None:
     assert run_log.LoggedRun(at=datetime.now(UTC)).report is None
+
+
+def test_stage_trace_reaches_studio(root: Path, client: TestClient) -> None:
+    from rastro.adapters.sqlite_trace import SQLiteTraceStore
+    from rastro.application.run_trace import trace_for_report
+
+    assert post(client, "/api/trace", {"file": "agenda.toml"}).json() == {"trace": None}
+    report = report_for_run("agenda.toml", wrap(result(quarantined())))
+    SQLiteTraceStore(root / "agenda_fiestas.sqlite").save(
+        "agenda_fiestas", trace_for_report(report)
+    )
+    trace = post(client, "/api/trace", {"file": "agenda.toml"}).json()["trace"]
+    names = [s["name"] for s in trace["sources"][0]["stages"]]
+    assert names == ["fetch", "ladder", "extract", "validate", "store"]
