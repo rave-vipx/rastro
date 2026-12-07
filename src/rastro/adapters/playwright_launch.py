@@ -17,6 +17,7 @@ from rastro.application.browser_policy import cdp_endpoint, profile_directory
 from rastro.application.browser_proxy import BROWSER_PROXY
 from rastro.application.http_policy import USER_AGENT
 from rastro.domain.acquisition import AcquisitionPolicy, AcquisitionResult, PinnedTarget
+from rastro.domain.models import ConfigurationError
 
 __all__ = ["load_page", "open_context"]
 
@@ -37,6 +38,8 @@ async def open_context(
     checked before any renderer existed.
     """
     controls = policy.browser
+    if headed and (controls.cdp_url_env or controls.real_chrome):
+        raise ConfigurationError("A headed login uses only Rastro's own pinned Chromium profile")
     options: dict[str, Any] = {
         "user_agent": USER_AGENT,
         "accept_downloads": False,

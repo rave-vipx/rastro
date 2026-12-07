@@ -51,6 +51,9 @@ hand.
   blocked. The guard also skips images, media and fonts, so a login page may look plain.
 - A stamp is trusted only as a plain, timezone-aware ISO timestamp no later than now plus five
   minutes; a future, naive or unparsable stamp means "login needed".
+- A checkpoint cannot be combined with `cdp_url_env` or `real_chrome` (a validation error;
+  `open_context(headed=True)` refuses them too): a remote or installed browser would bypass the
+  local profile and the address pinning.
 - Chromium only. Camoufox profiles are not opened by the checkpoint; with `engine =
   "camoufox"` the login still uses Chromium and a Firefox profile is not filled.
 - Cookie expiry stays the browser's; the stamp only bounds how long Rastro trusts a login

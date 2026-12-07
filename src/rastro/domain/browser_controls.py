@@ -10,7 +10,15 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import Field, StrictBool, StrictFloat, StrictInt, StrictStr, field_validator
+from pydantic import (
+    Field,
+    StrictBool,
+    StrictFloat,
+    StrictInt,
+    StrictStr,
+    field_validator,
+    model_validator,
+)
 
 from rastro.domain.acquisition_base import ENVIRONMENT_NAME, exact_host
 from rastro.domain.capability_grants import Capability
@@ -112,6 +120,15 @@ class BrowserControls(RedactedContract):
                 raise ValueError("capture patterns must be 1 to 256 characters")
             check_linear_pattern(pattern)
         return value
+
+    @model_validator(mode="after")
+    def _checkpoint_uses_the_local_profile(self) -> BrowserControls:
+        if self.checkpoint is not None and (self.cdp_url_env or self.real_chrome):
+            raise ValueError(
+                "checkpoint opens Rastro's own pinned Chromium profile: "
+                "it cannot be combined with cdp_url_env or real_chrome"
+            )
+        return self
 
     def requested_capabilities(self) -> frozenset[Capability]:
         """The capabilities these controls need."""

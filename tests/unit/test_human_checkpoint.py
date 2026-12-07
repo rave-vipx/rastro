@@ -254,3 +254,20 @@ def test_checkpoint_future_stamp_is_expired(profiles):
         assert not _fresh(directory, 30, now)
     marker.write_text((now + timedelta(minutes=2)).isoformat())  # small clock skew is fine
     assert _fresh(directory, 30, now)
+
+
+@pytest.mark.asyncio
+async def test_checkpoint_refuses_cdp_and_real_chrome(profiles):
+    for extra in ({"cdp_url_env": "REMOTE_BROWSER"}, {"real_chrome": True}):
+        with pytest.raises(ValueError, match="cannot be combined"):
+            BrowserControls(checkpoint="login", session_profile="shop", **extra)
+    pol = AcquisitionPolicy(
+        allowed_hosts=("shop.example",),
+        browser=BrowserControls(session_profile="shop", real_chrome=True),
+    )
+    api, driver, _, _ = fake_playwright()
+    with pytest.raises(ConfigurationError, match="headed login"):
+        await TerminalInteraction(api, FakeResolver("93.184.216.34")).login(
+            profiles / "shop", URL, pol
+        )
+    driver.chromium.launch_persistent_context.assert_not_awaited()
