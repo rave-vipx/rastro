@@ -201,12 +201,25 @@ SCRAPLING_FEATURES: tuple[EngineFeature, ...] = (
         "browser",
         "PlaywrightSession",
         "grant",
-        ("cdp_url", "[acquisition.browser] cdp_url_env", _BROWSER + "#grant-only-controls"),
         ("real_chrome", "[acquisition.browser] real_chrome", _BROWSER + "#grant-only-controls"),
         (
             "user_data_dir",
             "[acquisition.browser] session_profile",
             _BROWSER + "#persistent-sessions",
+        ),
+    ),
+    *_exp(
+        "browser",
+        "RemoteSession",
+        "grant",
+        ("cdp_url", "[acquisition.browser] cdp_url_env", _BROWSER + "#grant-only-controls"),
+    ),
+    *_no(
+        "browser",
+        "RemoteSession",
+        (
+            "new_context",
+            "Rastro always opens its own context; sharing the default one skips its guards.",
         ),
     ),
     *_int("browser", "PlaywrightSession", "max_recorded_requests"),
@@ -234,10 +247,6 @@ SCRAPLING_FEATURES: tuple[EngineFeature, ...] = (
         "browser",
         "PlaywrightSession",
         ("dns_over_https", "Browser DNS goes through Rastro's pinned host resolver rules."),
-        (
-            "executable_path",
-            "Arbitrary host binary paths are not accepted from jobs or bundles.",
-        ),
         ("init_script", "Recipes are data; arbitrary JavaScript injection is never executed."),
         ("page_action", "Recipes use declarative page steps instead of Python callables."),
     ),
@@ -280,7 +289,7 @@ SCRAPLING_FEATURES: tuple[EngineFeature, ...] = (
         "crawl",
         "Spider",
         "fp_include_headers fp_include_kwargs fp_keep_fragments log_file logging_date_format "
-        "logging_format logging_level",
+        "logging_format logging_level log_file_encoding",
     ),
     # Templates (crawl & convert)
     *_exp(
@@ -346,6 +355,10 @@ SCRAPLING_FEATURES: tuple[EngineFeature, ...] = (
         "mcp",
         "mcp",
         ("browser_evaluate", "Arbitrary JavaScript evaluation is never exposed to agents."),
+        (
+            "browser_observe",
+            "Agents get Rastro's snapshot tools; live page observation is not exposed.",
+        ),
         ("browser_open", _NO_SESSIONS),
         ("close_session", _NO_SESSIONS),
         ("list_sessions", _NO_SESSIONS),
