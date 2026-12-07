@@ -55,4 +55,13 @@ CRAWL_CAPABILITIES: tuple[Capability, ...] = (
         instead_of="your own infinite-scroll script",
         docs="docs/jobs.md#scroll",
     ),
+    Capability(
+        task="Track which product URLs are new or gone on a catalog",
+        use="`[spider] inventory = true` crawls the listings into the job's own URL set; each "
+        "run reports the new and gone URLs",
+        limits="Bounded by the spider caps; `gone` is never reported when the catalog is larger "
+        "than `max_pages`",
+        instead_of="diffing your own URL lists between crawls",
+        docs="docs/jobs.md#inventory-mode",
+    ),
 )

@@ -159,7 +159,18 @@
         "persistent_session",
         "real_chrome",
         "cdp",
-        "solver_plugins"
+        "solver_plugins",
+        "archive_sessions"
+      ],
+      "type": "string"
+    },
+    "Cause": {
+      "enum": [
+        "environment",
+        "access",
+        "page_change",
+        "recipe",
+        "data"
       ],
       "type": "string"
     },
@@ -589,6 +600,17 @@
           ],
           "default": null
         },
+        "cause": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cause"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "crawl": {
           "anyOf": [
             {
@@ -634,6 +656,19 @@
           "pattern": "^[a-z0-9](?:[a-z0-9.:\\[\\]-]{0,252}[a-z0-9\\]])?$",
           "title": "Host",
           "type": "string"
+        },
+        "next_step": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Step"
         },
         "outcome": {
           "$ref": "#/$defs/Outcome"
@@ -818,11 +853,30 @@
       "title": "Kind",
       "type": "string"
     },
+    "notes": {
+      "default": [],
+      "items": {
+        "maxLength": 200,
+        "type": "string"
+      },
+      "maxItems": 16,
+      "title": "Notes",
+      "type": "array"
+    },
     "open_drift": {
       "default": 0,
       "minimum": 0,
       "title": "Open Drift",
       "type": "integer"
+    },
+    "origin": {
+      "default": "live",
+      "enum": [
+        "live",
+        "reextract"
+      ],
+      "title": "Origin",
+      "type": "string"
     },
     "schema_version": {
       "const": 1,

@@ -39,18 +39,35 @@ def _class_functions(tree: ast.Module, class_name: str) -> set[str]:
     return found
 
 
+_ALIASES = {"_BrowserSession": "PlaywrightSession"}
+"""Scrapling 0.5.2 moved the shared Playwright options into a private base class."""
+
+
 def _class_targets(tree: ast.Module, class_names: set[str]) -> set[str]:
     found: set[str] = set()
     for node in tree.body:
-        if isinstance(node, ast.ClassDef) and node.name in class_names:
+        if isinstance(node, ast.ClassDef) and (node.name in class_names or node.name in _ALIASES):
+            name = _ALIASES.get(node.name, node.name)
             for item in node.body:
                 if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
                     if not item.target.id.startswith("_"):
-                        found.add(f"{node.name}.{item.target.id}")
+                        found.add(f"{name}.{item.target.id}")
                 elif isinstance(item, ast.Assign):
                     for target in item.targets:
                         if isinstance(target, ast.Name) and not target.id.startswith("_"):
-                            found.add(f"{node.name}.{target.id}")
+                            found.add(f"{name}.{target.id}")
+    return found
+
+
+def _remote_params(tree: ast.Module) -> set[str]:
+    """The explicit ``RemoteSession`` constructor options (``cdp_url``, ``new_context``)."""
+    found: set[str] = set()
+    for node in tree.body:
+        if isinstance(node, ast.ClassDef) and node.name == "RemoteSession":
+            for item in node.body:
+                if isinstance(item, ast.FunctionDef) and item.name == "__init__":
+                    args = item.args.args + item.args.kwonlyargs
+                    found |= {f"RemoteSession.{a.arg}" for a in args if a.arg != "self"}
     return found
 
 
@@ -91,5 +108,6 @@ def inspect_scrapling_features() -> set[str]:
         | _class_targets(_read_ast(root, "engines/_browsers/_types.py"), set(_TYPED_DICTS))
         | _class_targets(_read_ast(root, "spiders/spider.py"), {"Spider"})
         | templates
+        | _remote_params(_read_ast(root, "engines/_browsers/_remote.py"))
         | _mcp_tools(_read_ast(root, "core/ai/server.py"))
     )

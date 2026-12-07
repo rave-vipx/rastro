@@ -52,6 +52,7 @@ ASSETS = frozenset(
         "run_view.js",
         "steps.js",
         "alerts.js",
+        "trace.js",
         "fix.js",
         "correct.js",
         "pick.js",

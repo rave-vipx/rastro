@@ -106,6 +106,7 @@ class ScraplingStealth:
             self.session_class = importlib.import_module(
                 "scrapling.fetchers.stealth_chrome"
             ).AsyncStealthySession
+            self.remote_class = importlib.import_module("scrapling.fetchers").AsyncRemoteSession
             logger = importlib.import_module("scrapling.core.utils").log
         except ImportError:
             raise ConfigurationError(INSTALL) from None
@@ -120,6 +121,9 @@ class ScraplingStealth:
         max_bytes: int,
         targets: tuple[PinnedTarget, ...],
     ) -> AcquisitionResult:
+        if policy.browser.cdp_url_env is not None:  # 0.5.2: CDP only exists as a remote session
+            async with self.session(targets, policy=policy) as session:
+                return await session.render(target, policy=policy, max_bytes=max_bytes)
         guard = NetworkGuard(policy)
         evidence: list[bytes] = []
         token = _active.set(True)
@@ -152,7 +156,12 @@ class ScraplingStealth:
         token = _active.set(True)
         try:
             proxy = BROWSER_PROXY.get()
-            manager = self.session_class(**_options(guard, policy, targets, proxy, capture))
+            options = _options(guard, policy, targets, proxy, capture)
+            if (cdp_url := options.pop("cdp_url", None)) is not None:
+                options.pop("real_chrome", None)  # the CDP endpoint selects the browser
+                manager = self.remote_class(cdp_url, **options)  # 0.5.2: CDP has its own class
+            else:
+                manager = self.session_class(**options)
             engine = await manager.__aenter__()
         except Exception:
             raise AcquisitionError("browser_navigation_failed", Outcome.TRANSIENT_FAILURE) from None

@@ -108,9 +108,10 @@ upgrade adds an unmapped feature.
 | `PlaywrightSession.locale` | `job_key` | `[region] locale` | [browser.md#region](browser.md#region) |
 | `PlaywrightSession.timezone_id` | `job_key` | `[region] timezone` | [browser.md#region](browser.md#region) |
 | `PlaywrightSession.record_requests` | `job_key` | `[acquisition.browser] capture_network` | [network-recipes.md](network-recipes.md) |
-| `PlaywrightSession.cdp_url` | `grant` | `[acquisition.browser] cdp_url_env` | [browser.md#grant-only-controls](browser.md#grant-only-controls) |
 | `PlaywrightSession.real_chrome` | `grant` | `[acquisition.browser] real_chrome` | [browser.md#grant-only-controls](browser.md#grant-only-controls) |
 | `PlaywrightSession.user_data_dir` | `grant` | `[acquisition.browser] session_profile` | [browser.md#persistent-sessions](browser.md#persistent-sessions) |
+| `RemoteSession.cdp_url` | `grant` | `[acquisition.browser] cdp_url_env` | [browser.md#grant-only-controls](browser.md#grant-only-controls) |
+| `RemoteSession.new_context` | `not_exposed` | Rastro always opens its own context; sharing the default one skips its guards. | - |
 | `PlaywrightSession.max_recorded_requests` | `internal` | Used internally behind Rastro ports. | - |
 | `PlaywrightSession.additional_args` | `internal` | Used internally behind Rastro ports. | - |
 | `PlaywrightSession.extra_flags` | `internal` | Used internally behind Rastro ports. | - |
@@ -127,7 +128,6 @@ upgrade adds an unmapped feature.
 | `PlaywrightFetchParams.page_setup` | `internal` | Used internally behind Rastro ports. | - |
 | `PlaywrightFetchParams.selector_config` | `internal` | Used internally behind Rastro ports. | - |
 | `PlaywrightSession.dns_over_https` | `not_exposed` | Browser DNS goes through Rastro's pinned host resolver rules. | - |
-| `PlaywrightSession.executable_path` | `not_exposed` | Arbitrary host binary paths are not accepted from jobs or bundles. | - |
 | `PlaywrightSession.init_script` | `not_exposed` | Recipes are data; arbitrary JavaScript injection is never executed. | - |
 | `PlaywrightSession.page_action` | `not_exposed` | Recipes use declarative page steps instead of Python callables. | - |
 | `PlaywrightFetchParams.page_action` | `not_exposed` | Recipes use declarative page steps instead of Python callables. | - |
@@ -170,6 +170,7 @@ upgrade adds an unmapped feature.
 | `Spider.logging_date_format` | `internal` | Used internally behind Rastro ports. | - |
 | `Spider.logging_format` | `internal` | Used internally behind Rastro ports. | - |
 | `Spider.logging_level` | `internal` | Used internally behind Rastro ports. | - |
+| `Spider.log_file_encoding` | `internal` | Used internally behind Rastro ports. | - |
 | `templates.crawler` | `recipe_strategy` | `examples/registry/recipes/generic-crawl` | [crawling.md](crawling.md) |
 | `templates.shopify` | `recipe_strategy` | `examples/registry/recipes/shopify-products` | [crawling.md](crawling.md) |
 | `templates.sitemap` | `recipe_strategy` | `examples/registry/recipes/sitemap-crawl` | [crawling.md](crawling.md) |
@@ -194,6 +195,7 @@ upgrade adds an unmapped feature.
 | `mcp.browser_network_request` | `mcp_tool` | `browser_network` | [mcp.md#browser-tools](mcp.md#browser-tools) |
 | `mcp.browser_screenshot` | `mcp_tool` | `browser_screenshot` | [mcp.md#browser-tools](mcp.md#browser-tools) |
 | `mcp.browser_evaluate` | `not_exposed` | Arbitrary JavaScript evaluation is never exposed to agents. | - |
+| `mcp.browser_observe` | `not_exposed` | Agents get Rastro's snapshot tools; live page observation is not exposed. | - |
 | `mcp.browser_open` | `not_exposed` | Rastro keeps no browser between agent calls: each call opens one guarded page and closes it. | - |
 | `mcp.close_session` | `not_exposed` | Rastro keeps no browser between agent calls: each call opens one guarded page and closes it. | - |
 | `mcp.list_sessions` | `not_exposed` | Rastro keeps no browser between agent calls: each call opens one guarded page and closes it. | - |
@@ -201,3 +203,13 @@ upgrade adds an unmapped feature.
 | `mcp.browser_save_state` | `not_exposed` | Filesystem storage state paths are not exposed to MCP clients. | - |
 | `mcp.open_request_session` | `not_exposed` | HTTP fetches go through Rastro's pinned policy acquirer. | - |
 | `mcp.session_make_request` | `not_exposed` | HTTP fetches go through Rastro's pinned policy acquirer. | - |
+
+### Stealth rendering
+
+| Engine feature | Surface | Rastro location or reason | Docs |
+| --- | --- | --- | --- |
+| `AsyncCamoufox.engine` | `job_key` | `[acquisition.browser] engine` | [browser.md#camoufox](browser.md#camoufox) |
+| `AsyncCamoufox.headless` | `job_key` | `[acquisition.browser] display` | [browser.md#camoufox](browser.md#camoufox) |
+| `AsyncCamoufox.proxy` | `job_key` | `[acquisition.egress_profiles.<name>] proxy_url` | [browser.md#camoufox](browser.md#camoufox) |
+| `AsyncCamoufox.geoip` | `internal` | Used internally behind Rastro ports. | - |
+| `AsyncCamoufox.block_webrtc` | `internal` | Used internally behind Rastro ports. | - |

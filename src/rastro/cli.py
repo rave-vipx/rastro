@@ -22,6 +22,8 @@ from rastro import (
     load_job,
     run_job_file,
 )
+from rastro.adapters.headed_login import TerminalInteraction
+from rastro.application.human_checkpoint import interactive_session
 from rastro.application.job_preview import preview_job_file, render_preview_table
 from rastro.application.job_summary import job_validation_summary
 from rastro.application.model_budget import model_cost_override
@@ -35,6 +37,7 @@ from rastro.cli_errors import UsageError, classify, missing_extra_error
 from rastro.cli_estimate import estimate_command
 from rastro.cli_hook import hook_argv, notify, run_summary
 from rastro.cli_hub_group import hub_group_command
+from rastro.cli_login import login_command
 from rastro.cli_model_setup import model_command
 from rastro.cli_notify import notify_test_command
 from rastro.cli_ops import JOB_COMMANDS as OPS_JOB_COMMANDS
@@ -75,6 +78,7 @@ def _run_job_command(args: argparse.Namespace) -> int:
         "template": template_command,
         "load": load_job_command,
         "watch": watch_job_command,
+        "login": login_command,
         "schedule": schedule_words_command,
     }
     if args.job_command in handlers:
@@ -96,9 +100,10 @@ def _run_job_command(args: argparse.Namespace) -> int:
         )
         return int(preview.exit_code)
     hook = hook_argv(args)
-    report = run_job_file(
-        args.file, allow_absolute_paths=args.allow_absolute_paths, **trust_options(args)
-    )
+    with interactive_session(TerminalInteraction()):  # a checkpoint may ask for a login here
+        report = run_job_file(
+            args.file, allow_absolute_paths=args.allow_absolute_paths, **trust_options(args)
+        )
     print(report.model_dump_json(indent=2), flush=True)
     notify(hook, run_summary(args.file, report))
     return int(report.exit_code)

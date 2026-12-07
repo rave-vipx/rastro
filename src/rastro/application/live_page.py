@@ -98,13 +98,13 @@ def parse_steps(raw: Sequence[Any]) -> tuple[PageStep, ...]:
     return _STEPS.validate_python(tuple(raw))
 
 
-def engine_parts(mode: str) -> tuple[Any, Any, Any]:
+def engine_parts(mode: str, engine: str = "chromium") -> tuple[Any, Any, Any]:
     """The renderer for ``mode``, an HTTP transport (robots) and a resolver."""
     from rastro.adapters.dns import SystemResolver
     from rastro.adapters.http import CurlTransport
     from rastro.browser import renderer_for
 
-    return renderer_for(mode), CurlTransport(), SystemResolver()
+    return renderer_for(mode, engine), CurlTransport(), SystemResolver()
 
 
 def url_source(job: Job, index: int) -> UrlJobSource:
@@ -139,7 +139,7 @@ def _acquirer(
     policy = job.acquisition.model_copy(update={"render": mode, "browser": controls})
     if policy.max_level:
         check_cap(policy.floor_level, policy.max_level)  # a live page is capped like a run
-    inner, transport, resolver = engine_parts(mode)
+    inner, transport, resolver = engine_parts(mode, controls.engine)
     renderer = _Evidence(inner)
     acquirer = BrowserAcquirer(policy, renderer=renderer, transport=transport, resolver=resolver)
     return acquirer, renderer

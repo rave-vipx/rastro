@@ -38,6 +38,9 @@ Each entry of `sources` has:
   `robots_denied`, `invalid_data` or `missing_data`.
 - `detail`: for a failure, a short code such as `http_500`, `http_403`, `timeout` or an
   issue code.
+- `cause` and `next_step`: for a failed or partial source, the class of failure
+  (`environment`, `access`, `page_change`, `recipe` or `data`) and one plain sentence on what
+  to do next; see [Failure causes](issues.md#failure-causes).
 - `pages`, `records_accepted`, `records_rejected`, and `rejected_by_code` (how many
   records each validation code rejected).
 - `stored`: on a load, how many records were created, updated, unchanged, missing or uncertain.
@@ -51,6 +54,9 @@ When a site refused the first fetch, the source's `acquisition` entry lists ever
 the acquisition ladder that was tried in `ladder` (`level` and `outcome`), the level the
 run started at in `start_level`, and `http_version` when the transport knows which HTTP
 version answered. A source still refused at the top level also carries `ladder_exhausted`.
+
+A report made by `rastro job reextract` carries `origin: "archive"` and `notes` saying the
+records come from archived pages, not a new fetch ([ADR 0043](decisions/0043-raw-page-archive.md)).
 
 `totals` sums the sources; `open_drift` counts unacknowledged drift on a load.
 

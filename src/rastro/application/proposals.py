@@ -65,6 +65,7 @@ async def propose_with_model(
     samples: Sequence[Mapping[str, object]] = (),
     limits: Limits | None = None,
     timezone: str | None = None,
+    endpoints: Sequence[Mapping[str, object]] = (),
 ) -> tuple[bool, str, int, float]:
     calls = 0
     complete = False
@@ -77,6 +78,7 @@ async def propose_with_model(
         "previous": previous,
         "samples": samples,
         "timezone": timezone,
+        "endpoints": endpoints,
     }
     try:
         async with asyncio.timeout(policy.timeout_seconds):

@@ -4,6 +4,34 @@ All notable user-facing changes to Rastro are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](docs/stability.md). Versions before 0.6.0 were never published to a package registry.
 
+## [1.2.0] - 2026-12-07
+
+### Added
+
+- N56: an opt-in, bounded `[archive]` keeps fetched pages, and `rastro job reextract` replays the current recipes over them offline. Authenticated-session pages need the `archive_sessions` grant. The run report gains `origin` and `notes`.
+- N57: the run report names a `cause` (`environment`, `access`, `page_change`, `recipe`, `data`) and a `next_step` for each failed or partial source; Studio shows them.
+- N58: a per-stage run trace (fetch, ladder, extract, validate, store) with the frozen recipe version, timings and counts, served at Studio `/api/trace`.
+- N59: `[spider] inventory = true` reports the new and gone product URLs of a catalog each run.
+- N60: Studio `/api/ai/suggest` takes `network` and `prefer_json`, and the offers reply lists the JSON `endpoints` the page loads.
+- N61: `[acquisition.browser] engine = "camoufox"` with `display = "headless"|"virtual"` (extra `rastro-engine[camoufox]`).
+- N62: Turnstile handling at the `challenge` level with the `solve_challenges` grant and `challenges.cloudflare.com` allowlisted; no third-party solver.
+- N63: `rastro job login JOB` pauses for a human in a headed Chromium and reuses the saved session (`checkpoint`, `checkpoint_url`, `checkpoint_max_age_days`).
+- N64: `[schedule] overlap = "skip"|"queue"` and `missed = "skip"|"catch_up"` for `rastro job watch`.
+
+### Changed
+
+- Scrapling 0.5.2 (replaces Dependabot #91); the CDP connection uses its `RemoteSession`.
+
+### Known limits
+
+- N60: `prefer_json` is deterministic and has no Studio screen yet.
+- N64: missed-trigger detection is in-process only.
+- N59: `gone` is never reported when the catalog is larger than `max_pages`.
+- N56: the archive is written at job load, and reextract replays the first page per URL.
+- N58: no trace on PostgreSQL datasets.
+- N63: Chromium only.
+- N61 and N62: untested on live sites.
+
 ## [1.1.0] - 2026-12-03
 
 ### Added

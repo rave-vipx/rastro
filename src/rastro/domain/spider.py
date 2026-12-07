@@ -76,6 +76,12 @@ class SpiderPolicy(RedactedContract):
         description="One CSS attribute expression or a list (up to eight); no comma groups.",
     )
     link_field: StrictStr | None = Field(default=None, min_length=1, max_length=128)
+    inventory: StrictBool = Field(
+        default=False,
+        exclude_if=lambda value: not value,
+        description="Keep the URLs this crawl admits as the job's URL set and report the new "
+        "and gone ones each run (gone: absent from two consecutive complete runs).",
+    )
 
     @field_validator("seed_order", mode="before")
     @classmethod
@@ -109,6 +115,8 @@ class SpiderPolicy(RedactedContract):
     def check_link_source(self) -> Self:
         if self.mode == "list":
             return self
+        if self.inventory and self.unbounded:
+            raise ValueError("inventory needs a bounded crawl: set max_pages to a number")
         if self.seed != "sitemap" and self.seed_order != "document":
             raise ValueError('seed_order applies only when seed is "sitemap"')
         if self.links is not None and self.link_field is not None:

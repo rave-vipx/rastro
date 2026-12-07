@@ -106,3 +106,26 @@ def test_use_the_api_requires_the_token(client: TestClient) -> None:
         "/api/wizard/offers/use", json={**OFFER, "file": "x.toml"}, headers={"X-Studio-Token": ""}
     )
     assert refused.status_code == 403
+
+
+def test_ask_ai_prefers_the_json_the_page_loads(tmp_path: Path) -> None:
+    """With ``network`` the proposal prompt carries the endpoints and the reply offers JSON."""
+    from tests.integration.test_studio_ai import FakeModel
+
+    css = {
+        "strategy": "css",
+        "record_selector": "article.card",
+        "fields": {"name": "h3.name::text", "price": "span.price::text"},
+    }
+    model = FakeModel(css, css)
+    for http in started(tmp_path, CapturingBrowser(), model=model):
+        reply = http.post(
+            "/api/ai/suggest", json={"url": URL, "fields": ["name", "price"], "network": True}
+        ).json()
+        assert reply["found"] and reply["data_trust"] == "untrusted_source_data"
+        assert [o["path"] for o in reply["prefer_json"]] == ["/api/items"]
+        envelope = json.loads(model.requests[0].content)
+        urls = [e["url"] for e in envelope["untrusted_json_endpoints"]]
+        assert urls == ["shop.example/api/menu", "shop.example/api/items"]
+        plain = http.post("/api/ai/suggest", json={"url": URL, "fields": ["name", "price"]}).json()
+        assert "prefer_json" not in plain

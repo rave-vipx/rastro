@@ -169,7 +169,9 @@ class Transport:
 @pytest.fixture
 def site(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Site:
     fake = Site()
-    monkeypatch.setattr(live_page, "engine_parts", lambda mode: (fake, Transport(), Resolver()))
+    monkeypatch.setattr(
+        live_page, "engine_parts", lambda mode, engine="chromium": (fake, Transport(), Resolver())
+    )
     monkeypatch.delenv(UNTRUSTED_ENV, raising=False)
     (tmp_path / "job.toml").write_text(JOB, encoding="utf-8")
     return fake

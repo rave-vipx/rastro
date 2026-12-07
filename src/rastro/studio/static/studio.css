@@ -313,3 +313,6 @@ button.sw[aria-checked="true"] { background: var(--accent); }
   .main-nav .tab { min-height: 44px; }
   .tab-new { margin-left: 0; }
 }
+
+.trace-stages { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-2); padding: 0; margin: var(--s-1) 0 var(--s-3); }
+.trace-stages li { border: 1px solid var(--border); border-radius: 6px; padding: var(--s-1) var(--s-2); }

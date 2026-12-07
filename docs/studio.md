@@ -272,6 +272,15 @@ how it is read now, how the proposal reads it, and whether that changed. Then de
 `[repair] auto_promote` for this job. **Correct a field by hand** (folded below) keeps the
 preview-and-save-a-selector flow.
 
+### Network endpoints and the run trace
+
+`POST /api/ai/suggest` accepts `network` to look at the JSON and XHR endpoints the page loads
+(it needs the `network_capture` grant). The offers reply then lists them as `endpoints`, and
+`prefer_json` proposes a JSON recipe before a CSS one. `prefer_json` is deterministic; Studio has
+no screen for it yet. `GET /api/trace` returns the per-stage trace of a run (fetch, ladder,
+extract, validate, store) with the frozen recipe version, timings and counts
+([ADR 0044](decisions/0044-run-trace.md)); traces are not kept on PostgreSQL datasets.
+
 ### API for the views
 
 These read-only endpoints feed Projects, Sources, Alerts and Results. They use the same guard

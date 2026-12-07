@@ -44,6 +44,7 @@ from rastro.domain.spider import SpiderPolicy
 from rastro.ports.engine import CapturedResponse
 from rastro.ports.model import ModelPort
 from rastro.studio import files
+from rastro.studio.network_capture import endpoints
 from rastro.studio.web import Refused, Studio, body, flag, optional_text, reply, text
 
 MAX_OFFERS = 5
@@ -173,7 +174,16 @@ def routes(studio: Studio) -> list[Route]:
         except (ImportError, OSError, ValueError, ConfigurationError):
             return reply({"ok": True, "data_trust": UNTRUSTED, "offers": [], "browser": False})
         listed = await run_in_threadpool(_offers, responses, fields)
-        return reply({"ok": True, "data_trust": UNTRUSTED, "offers": listed, "browser": True})
+        seen = [e.as_data() for e in endpoints(responses)]
+        return reply(
+            {
+                "ok": True,
+                "data_trust": UNTRUSTED,
+                "offers": listed,
+                "endpoints": seen,
+                "browser": True,
+            }
+        )
 
     async def explore(request: Request) -> Response:
         data = await body(request)

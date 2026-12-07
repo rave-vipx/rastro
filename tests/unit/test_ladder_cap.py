@@ -94,7 +94,7 @@ def test_live_page_respects_http_cap_without_fetching(monkeypatch: pytest.Monkey
     monkeypatch.setattr(live_page, "require_capabilities", lambda _: None)
     monkeypatch.setattr(live_page, "require", lambda _: None)
 
-    def no_engine(mode: object) -> object:
+    def no_engine(mode: object, engine: object = "chromium") -> object:
         raise AssertionError("a browser must not be built above the cap")
 
     monkeypatch.setattr(live_page, "engine_parts", no_engine)

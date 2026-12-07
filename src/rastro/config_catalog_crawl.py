@@ -18,6 +18,7 @@ SECTIONS: dict[str, str] = {
     "schedule": "run interval for `rastro job watch`",
     "scroll": "scroll rendered pages for more records",
     "spider": "follow links to detail pages, or start from a sitemap",
+    "archive": "keep fetched pages for `rastro job reextract` (off by default)",
 }
 
 JOB_DOCS: dict[str, str] = {
@@ -44,6 +45,7 @@ JOB_DOCS: dict[str, str] = {
     "repair": "docs/repair.md",
     "schedule": "docs/operations.md#scheduler",
     "scroll": "docs/jobs.md#scroll",
+    "archive": "docs/jobs.md#archive-and-reextract",
     "spider": "docs/jobs.md#spider",
     "spider.seed": "docs/jobs.md#start-from-a-sitemap",
     "spider.seed_order": "docs/jobs.md#start-from-a-sitemap",
