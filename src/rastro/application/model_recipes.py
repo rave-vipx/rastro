@@ -11,6 +11,7 @@ Retries are bounded by the ``InferencePolicy``. No provider is special-cased.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -38,6 +39,7 @@ async def _ask(
     model: ModelPort,
     *,
     outline: str,
+    endpoints: Sequence[Mapping[str, object]],
     schema: type[BaseModel],
     failure: str,
     evaluate: Any,
@@ -56,6 +58,7 @@ async def _ask(
         evaluate=evaluate,
         hints=schema_hints(schema),
         timezone=timezone,
+        endpoints=endpoints,
     )
     return complete, failure, calls
 
@@ -68,6 +71,7 @@ async def recipe_for_page(
     url: str | None = None,
     policy: InferencePolicy | None = None,
     timezone: str = "UTC",
+    endpoints: Sequence[Mapping[str, object]] = (),
 ) -> ModelAnswer:
     """A model-proposed recipe kept only if it extracts valid records from ``html``.
 
@@ -99,6 +103,7 @@ async def recipe_for_page(
     complete, answer.failure, answer.calls = await _ask(
         model,
         outline=html,  # digested by the proposal loop when it is too large
+        endpoints=endpoints,
         schema=schema,
         failure="new_recipe",
         evaluate=evaluate,
