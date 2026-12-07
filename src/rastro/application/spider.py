@@ -21,6 +21,7 @@ from rastro.application.pagination_records import with_page_provenance
 from rastro.application.scroll import PAGE_COUNTER, PageCounter, pages_left, spend_page
 from rastro.application.sitemap import SitemapEntry, order_entries
 from rastro.application.spider_frontier import CrawlRows, Frontier, Queued, in_order
+from rastro.application.spider_inventory import settle_inventory
 from rastro.application.spider_links import Link, LinkHarvest, describe_url
 from rastro.application.spider_outcome import PAGE_FAILURES, finish_crawl, page_outcome
 from rastro.application.spider_unbounded import (
@@ -233,6 +234,9 @@ class _Crawl[T: BaseModel]:
 
     def _finish(self, queue: list[Queued]) -> ExtractionResult[T]:
         report = self.rows.report(self.frontier.ordinal)
+        if self.spider.inventory:
+            inventory = settle_inventory(self.source.url, self.frontier.admitted, self.rows.hit)
+            report = report.model_copy(update={"inventory": inventory})
         result = finish_crawl(
             self.pages, self.rows.hit, self.limits, report, self.links_failed, self.stopped
         )
