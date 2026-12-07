@@ -38,6 +38,7 @@ dependencies = [
 
 [project.optional-dependencies]
 browser = ["scrapling[fetchers]>=0.5.2,<0.6"]
+camoufox = ["camoufox[geoip]>=0.4.11,<1"]
 postgres = ["psycopg[binary]>=3.2,<4"]
 http = ["curl-cffi>=0.16.1,<0.18", "protego>=0.6.2,<0.8"]
 ollama = ["httpx>=0.28.1,<0.30"]

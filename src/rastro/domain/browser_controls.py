@@ -78,6 +78,15 @@ class BrowserControls(RedactedContract):
         description="Environment variable holding a remote browser DevTools URL; grant-only.",
     )
 
+    engine: Literal["chromium", "camoufox"] = Field(
+        default="chromium",
+        description="Browser engine; camoufox renders at the stealth level and needs that grant.",
+    )
+    display: Literal["headless", "virtual"] = Field(
+        default="headless",
+        description="Camoufox only: virtual runs headful on a virtual display (Linux).",
+    )
+
     @field_validator("blocked_domains")
     @classmethod
     def _exact_hosts(cls, value: tuple[str, ...]) -> tuple[str, ...]:
@@ -100,6 +109,7 @@ class BrowserControls(RedactedContract):
             "persistent_session": self.session_profile is not None,
             "real_chrome": self.real_chrome,
             "cdp": self.cdp_url_env is not None,
+            "stealth": self.engine == "camoufox",
         }
         return frozenset(name for name, on in wanted.items() if on)
 
