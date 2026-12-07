@@ -39,7 +39,7 @@ _CODES: dict[Cause, str] = {
         member_nulled list_item_dropped null_placeholder naive_datetime_localized
         repaired_json instruction_like_content unsupported_content_type body_too_large
         response_too_large extraction_limit missing_evidence invalid_url
-        invalid_acquisition_result""",
+        invalid_acquisition_result missing_archive""",
     "recipe": """ambiguous_match crawl_checkpoint_discarded crawl_resumed crawl_time_budget
         hub_candidate no_valid_recipe not_modified pagination_budget pagination_invalid_next
         pagination_max_pages pagination_page_failed pagination_page_failure
