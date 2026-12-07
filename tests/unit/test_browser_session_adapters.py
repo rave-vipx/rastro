@@ -241,3 +241,38 @@ async def test_stealth_session_guard_is_idle_after_each_fetch(monkeypatch):
         with pytest.raises(AcquisitionError):
             await session.render(TARGET, policy=POLICY, max_bytes=1000)
         assert guard.active is False
+
+
+@pytest.mark.asyncio
+async def test_stealth_cdp_grant_uses_the_remote_session_class(monkeypatch):
+    """Scrapling 0.5.2 only accepts cdp_url on its remote session, never on the stealth one."""
+    from rastro.adapters.scrapling_stealth import ScraplingStealth
+    from rastro.domain.browser_controls import BrowserControls
+
+    made = []
+
+    class Remote(Manager):
+        def __init__(self, cdp_url, **options):
+            super().__init__(**options)
+            made.append(("remote", cdp_url))
+
+    class Plain(Manager):
+        def __init__(self, **options):
+            assert "cdp_url" not in options
+            super().__init__(**options)
+            made.append(("plain", None))
+
+    monkeypatch.setenv("RASTRO_TEST_CDP", "ws://127.0.0.1:9222/devtools/browser/x")
+    monkeypatch.setattr(ScraplingStealth, "__init__", lambda self: None)
+    stealth = ScraplingStealth()
+    stealth.session_class, stealth.remote_class = Plain, Remote
+    current = AcquisitionPolicy(
+        allowed_hosts=("example.com",),
+        render="browser",
+        browser=BrowserControls(cdp_url_env="RASTRO_TEST_CDP"),
+    )
+    async with stealth.session((TARGET,), policy=current):
+        pass
+    async with stealth.session((TARGET,), policy=POLICY):
+        pass
+    assert made == [("remote", "ws://127.0.0.1:9222/devtools/browser/x"), ("plain", None)]
