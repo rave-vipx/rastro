@@ -57,6 +57,10 @@ These touch the operator's own browser, so they are granted explicitly, never by
 | `cdp_url_env` | Grant `cdp`. The key names an environment variable; the URL itself never appears in a job file, error or log. |
 | `session_profile` | Grant `persistent_session`; see below. |
 
+A `cdp_url_env` connection uses Scrapling's `RemoteSession` (Scrapling 0.5.2) instead of a
+hand-built connection; the grant, the environment-variable indirection and the allowed-host
+checks are unchanged.
+
 ### Persistent sessions
 
 `session_profile = "shop"` reuses a browser profile (cookies, local storage) between runs.
@@ -69,7 +73,9 @@ is a plain lowercase identifier and can never point outside that directory. With
 `engine = "camoufox"` renders through [Camoufox](https://camoufox.com), a hardened Firefox, at
 the `stealth` level. It is optional: install `pip install 'rastro-engine[camoufox]'` and run
 `python -m camoufox fetch`; without the extra the run stops with a configuration error naming
-`rastro-engine[camoufox]`.
+`rastro-engine[camoufox]`. A Turnstile check at the `challenge` level needs
+`challenges.cloudflare.com` in `allowed_hosts` and the `solve_challenges` grant
+([ADR 0046](decisions/0046-turnstile-handling.md)).
 
 ```toml
 [acquisition]

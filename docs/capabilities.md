@@ -114,6 +114,13 @@ What Rastro already does, for people and for AI coding agents. Use these before 
 - **Do not build:** calling Scrapling fetchers, sessions or browser tools directly
 - **Docs:** [engines.md#scrapling-capability-map](engines.md#scrapling-capability-map)
 
+### Scrape pages that detect plain browsers, or show a Turnstile check
+
+- **Use:** `[acquisition.browser] engine = "camoufox"` (extra `rastro-engine[camoufox]`) with `display = "headless"|"virtual"` for `stealth`; the `solve_challenges` grant plus `challenges.cloudflare.com` in `allowed_hosts` lets the `challenge` level click Turnstile
+- **Limits:** Operator grants; `max_level` is respected; no third-party solver; an unsolved challenge stays `challenge_unsolved`; untested on live sites
+- **Do not build:** installing and driving Camoufox or a Turnstile clicker yourself
+- **Docs:** [browser.md#camoufox](browser.md#camoufox)
+
 ### Follow next-page links
 
 - **Use:** `[recipe.pagination] next = "a[rel=next]::attr(href)"`, `max_pages = 5`
@@ -154,6 +161,13 @@ What Rastro already does, for people and for AI coding agents. Use these before 
 - **Do not build:** your own infinite-scroll script
 - **Docs:** [jobs.md#scroll](jobs.md#scroll)
 
+### Track which product URLs are new or gone on a catalog
+
+- **Use:** `[spider] inventory = true` crawls the listings into the job's own URL set; each run reports the new and gone URLs
+- **Limits:** Bounded by the spider caps; `gone` is never reported when the catalog is larger than `max_pages`
+- **Do not build:** diffing your own URL lists between crawls
+- **Docs:** [jobs.md#inventory-mode](jobs.md#inventory-mode)
+
 ### Keep records up to date in SQLite or PostgreSQL
 
 - **Use:** `[dataset] path = "data.sqlite"`, `identity = ["field"]`; `backend = "postgres"` with `dsn_env`. Loads track new, changed, unchanged and missing records
@@ -174,9 +188,9 @@ What Rastro already does, for people and for AI coding agents. Use these before 
 
 ### Run sources on a schedule
 
-- **Use:** `[schedule] every = "6h"` (or `every = "1d"`, `at = "08:00"`) plus `rastro job watch job.toml` (or `--once` from cron); `rastro job schedule "every day at 8:00"` reads words
+- **Use:** `[schedule] every = "6h"` (or `every = "1d"`, `at = "08:00"`) plus `rastro job watch job.toml` (or `--once` from cron); `rastro job schedule "every day at 8:00"` reads words; `overlap = "skip"|"queue"` and `missed = "skip"|"catch_up"` pick what a slow or missed run does
 - **CLI:** `rastro job watch`, `rastro job schedule`
-- **Limits:** Lock file prevents overlapping runs; jitter at most a quarter of `every`
+- **Limits:** Lock file prevents overlapping runs; jitter at most a quarter of `every`; missed triggers are detected in-process only
 - **Do not build:** your own scheduler loop or overlap lock
 - **Docs:** [operations.md#scheduler](operations.md#scheduler)
 
@@ -267,11 +281,18 @@ What Rastro already does, for people and for AI coding agents. Use these before 
 - **Do not build:** committing captured third-party pages as test fixtures
 - **Docs:** [mock-lab.md](mock-lab.md)
 
+### Prefer the JSON a page loads over scraping its HTML
+
+- **Use:** Studio's `/api/ai/suggest` takes `network` (the JSON and XHR endpoints the page loads, listed as `endpoints` in the offers reply) and `prefer_json` to propose a JSON recipe before a CSS one
+- **Limits:** Needs the `network_capture` grant; `prefer_json` is deterministic and has no Studio screen yet; endpoint text is untrusted data
+- **Do not build:** reading a site's XHR calls by hand
+- **Docs:** [network-recipes.md](network-recipes.md)
+
 ### Give a person a local UI
 
 - **Use:** `rastro studio --root DIR`: projects are jobs with a dataset; paste a URL, name fields, preview, load, see results with provenance, repair
 - **CLI:** `rastro studio`, `rastro studio --list`
-- **Limits:** `studio` extra; loopback only
+- **Limits:** `studio` extra; loopback only; `/api/trace` shows the per-stage run trace (fetch, ladder, extract, validate, store) of the latest run
 - **Do not build:** building your own admin page for scrapers
 - **Docs:** [studio.md](studio.md)
 
@@ -298,6 +319,22 @@ What Rastro already does, for people and for AI coding agents. Use these before 
 - **Limits:** Generated from the code of the installed version; unknown job keys are rejected with the closest valid key
 - **Do not build:** guessing option names, or hand-building what an option already does
 - **Docs:** [configuration.md](configuration.md)
+
+### Keep raw pages and re-extract a changed recipe offline
+
+- **Use:** `[archive] enabled = true` keeps each fetched body (bounded bytes, days and pages); `rastro job reextract job.toml [--since ISO8601]` replays the current recipes over it without any request; pages of authenticated sessions need the `archive_sessions` grant
+- **CLI:** `rastro job reextract`
+- **Limits:** Opt-in; headers and cookies are never stored; the archive is written at job load and reextract replays the first page per URL; `origin` and `notes` on the run report say the result came from the archive
+- **Do not build:** saving HTML yourself to re-parse later
+- **Docs:** [jobs.md#archive-and-reextract](jobs.md#archive-and-reextract)
+
+### Pause a job for a person to log in or pass a verification
+
+- **Use:** `rastro job login JOB [--source URL]` opens a headed Chromium, saves the session and reuses it; `[acquisition.browser] checkpoint = "login"`, `checkpoint_url` and `checkpoint_max_age_days` set when a job needs one
+- **CLI:** `rastro job login`
+- **Limits:** Needs a terminal; Chromium only; an unattended run reports `needs_human`, never a successful empty result
+- **Do not build:** scripting a login or storing credentials in a job file
+- **Docs:** [acquisition.md#sessions](acquisition.md#sessions)
 
 ## Not Rastro's job
 

@@ -34,9 +34,12 @@ OPS_CAPABILITIES: tuple[Capability, ...] = (
         task="Run sources on a schedule",
         use='`[schedule] every = "6h"` (or `every = "1d"`, `at = "08:00"`) plus '
         "`rastro job watch job.toml` (or `--once` from cron); "
-        '`rastro job schedule "every day at 8:00"` reads words',
+        '`rastro job schedule "every day at 8:00"` reads words; '
+        '`overlap = "skip"|"queue"` and `missed = "skip"|"catch_up"` pick what a slow or '
+        "missed run does",
         cli=("rastro job watch", "rastro job schedule"),
-        limits="Lock file prevents overlapping runs; jitter at most a quarter of `every`",
+        limits="Lock file prevents overlapping runs; jitter at most a quarter of `every`; "
+        "missed triggers are detected in-process only",
         instead_of="your own scheduler loop or overlap lock",
         docs="docs/operations.md#scheduler",
     ),
@@ -57,7 +60,8 @@ OPS_CAPABILITIES: tuple[Capability, ...] = (
         use="`rastro studio --root DIR`: projects are jobs with a dataset; paste a URL, name "
         "fields, preview, load, see results with provenance, repair",
         cli=("rastro studio", "rastro studio --list"),
-        limits="`studio` extra; loopback only",
+        limits="`studio` extra; loopback only; `/api/trace` shows the per-stage run trace "
+        "(fetch, ladder, extract, validate, store) of the latest run",
         instead_of="building your own admin page for scrapers",
         docs="docs/studio.md",
     ),
@@ -90,5 +94,28 @@ OPS_CAPABILITIES: tuple[Capability, ...] = (
         "rejected with the closest valid key",
         instead_of="guessing option names, or hand-building what an option already does",
         docs="docs/configuration.md",
+    ),
+    Capability(
+        task="Keep raw pages and re-extract a changed recipe offline",
+        use="`[archive] enabled = true` keeps each fetched body (bounded bytes, days and pages); "
+        "`rastro job reextract job.toml [--since ISO8601]` replays the current recipes over it "
+        "without any request; pages of authenticated sessions need the `archive_sessions` grant",
+        cli=("rastro job reextract",),
+        limits="Opt-in; headers and cookies are never stored; the archive is written at job "
+        "load and reextract replays the first page per URL; `origin` and `notes` on the "
+        "run report say the result came from the archive",
+        instead_of="saving HTML yourself to re-parse later",
+        docs="docs/jobs.md#archive-and-reextract",
+    ),
+    Capability(
+        task="Pause a job for a person to log in or pass a verification",
+        use="`rastro job login JOB [--source URL]` opens a headed Chromium, saves the session "
+        'and reuses it; `[acquisition.browser] checkpoint = "login"`, `checkpoint_url` and '
+        "`checkpoint_max_age_days` set when a job needs one",
+        cli=("rastro job login",),
+        limits="Needs a terminal; Chromium only; an unattended run reports `needs_human`, "
+        "never a successful empty result",
+        instead_of="scripting a login or storing credentials in a job file",
+        docs="docs/acquisition.md#sessions",
     ),
 )

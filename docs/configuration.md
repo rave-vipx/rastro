@@ -211,8 +211,13 @@ How URLs are fetched: allowed hosts, rendering, pacing, budgets. Docs: [acquisit
 | `acquisition.browser.screenshot` | boolean | `false` |  | Keep one PNG of the rendered page as evidence; needs the screenshots grant. |
 | `acquisition.browser.capture_network` | array of string | `[]` | `items <= 8` | Path regular expressions; matching responses are captured. |
 | `acquisition.browser.session_profile` | string | - | `pattern ^[a-z][a-z0-9_-]{0,63}$` | Name of a persistent browser profile under RASTRO_PROFILE_DIR; grant-only. |
+| `acquisition.browser.checkpoint` | string | - | `always "login"` | Pause for a human login in a headed browser; needs session_profile. |
+| `acquisition.browser.checkpoint_url` | string | - | `length <= 2048` | https URL of an allowed host the login opens; the source URL when unset. |
+| `acquisition.browser.checkpoint_max_age_days` | integer | `30` | `>= 1, <= 365` | Days a saved login stays valid before a new one. |
 | `acquisition.browser.real_chrome` | boolean | `false` |  | Drive the installed Chrome instead of bundled Chromium; grant-only. |
 | `acquisition.browser.cdp_url_env` | string | - | `pattern ^[A-Z_][A-Z0-9_]{0,127}$` | Environment variable holding a remote browser DevTools URL; grant-only. |
+| `acquisition.browser.engine` | string | `"chromium"` | `one of chromium, camoufox` | Browser engine; camoufox renders at the stealth level and needs that grant. |
+| `acquisition.browser.display` | string | `"headless"` | `one of headless, virtual` | Camoufox only: virtual runs headful on a virtual display (Linux). |
 | `acquisition.http` | table | - |  | HTTP transport settings: which browser to impersonate and which protocol version to ask for. |
 | `acquisition.http.impersonate` | string or value | `"off"` | `always "off"` | Browser whose TLS and header fingerprint the HTTP client copies. |
 | `acquisition.http.http_version` | string | `"1.1"` | `one of 1.1, 2, 3` | HTTP protocol version the transport asks for. |
@@ -453,6 +458,8 @@ Run interval for `rastro job watch`. Docs: [operations.md#scheduler](operations.
 | `schedule.every` | string | required |  | Run interval such as "30m", "6h" or "1d". |
 | `schedule.at` | string | - |  | Time of day as "HH:MM" in the job timezone; needs every in whole days. |
 | `schedule.jitter` | string | - |  | Random delay added to each run, at most a quarter of every. |
+| `schedule.overlap` | string | - |  | "skip" (default) drops a run while another holds the dataset; "queue" keeps one pending run. |
+| `schedule.missed` | string | - |  | "skip" (default) ignores runs missed while asleep; "catch_up_once" runs once after waking. |
 
 ### `[scroll]`
 
@@ -483,6 +490,18 @@ Follow links from listing pages to detail pages. Docs: [jobs.md#spider](jobs.md#
 | `spider.deny_pattern` | string | - | `length >= 1, length <= 512` | Reject matching decoded paths before the page cap (linear-time regex). |
 | `spider.links` | value or array of value | - | `items >= 1, items <= 8` | One CSS attribute expression or a list (up to eight); no comma groups. |
 | `spider.link_field` | string | - | `length >= 1, length <= 128` | Declared field whose value in each record is a link. |
+| `spider.inventory` | boolean | `false` |  | Keep the URLs this crawl admits as the job's URL set and report the new and gone ones each run (gone: absent from two consecutive complete runs). |
+
+### `[archive]`
+
+Keep fetched pages so `rastro job reextract` can replay a recipe offline. Docs: [jobs.md#archive-and-reextract](jobs.md#archive-and-reextract).
+
+| Key | Type | Default | Bounds | Description |
+| --- | --- | --- | --- | --- |
+| `archive.enabled` | boolean | `false` |  | Keep each fetched body; off unless true. |
+| `archive.max_mb` | integer | `200` | `>= 1, <= 10240` | Most megabytes of distinct bodies kept; the oldest pages go first. |
+| `archive.max_days` | integer | `30` | `>= 1, <= 3650` | Longest a page is kept, in days. |
+| `archive.max_pages` | integer | `5000` | `>= 1, <= 1000000` | Most pages kept; the oldest go first. |
 
 ## Python keyword arguments
 
@@ -727,6 +746,26 @@ Forget the status and drift state of a source no longer in the job. Docs: [jobs.
 | --- | --- | --- | --- | --- |
 | `FILE` | Path | required |  | Job file (.toml or .json) |
 | `--url` | value | required |  | The source URL as `dataset status` shows |
+| `--allow-absolute-paths` | flag | - |  | Allow absolute paths in the job file |
+
+### `rastro job reextract`
+
+Re-run the current recipe offline over archived pages and load a new snapshot. Docs: [jobs.md#cli-commands-and-exit-codes](jobs.md#cli-commands-and-exit-codes).
+
+| Flag | Value | Default | Choices | Description |
+| --- | --- | --- | --- | --- |
+| `FILE` | Path | required |  | Job file (.toml or .json) |
+| `--since` | value | - |  | Only pages archived at or after this ISO 8601 time (default: latest) |
+| `--allow-absolute-paths` | flag | - |  | Allow absolute paths in the job file |
+
+### `rastro job login`
+
+Open a browser to log in by hand and save the session for this job. Docs: [jobs.md#cli-commands-and-exit-codes](jobs.md#cli-commands-and-exit-codes).
+
+| Flag | Value | Default | Choices | Description |
+| --- | --- | --- | --- | --- |
+| `FILE` | Path | required |  | Job file (.toml or .json) |
+| `--source` | value | - |  | Source URL to open (default: the checkpoint URL) |
 | `--allow-absolute-paths` | flag | - |  | Allow absolute paths in the job file |
 
 ### `rastro job estimate`

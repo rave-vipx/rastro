@@ -6,6 +6,25 @@ Every result carries `issues`. Each issue has a `code`, and sometimes a `record_
 "Saved" says whether records from that run reach your output. Codes in more than one table row are
 grouped by theme. A test fails when a code in `src/rastro` has no row here.
 
+## Failure causes
+
+A failed or partial source in the [run report](run-report.md) carries a `cause` and a plain
+`next_step`. The cause is the class of the code that ended the source:
+
+| Cause | Meaning | Codes (examples) | Next step |
+| --- | --- | --- | --- |
+| **environment** | Your network, proxy, browser, model or storage, not the page. | `network_failure`, `dns_failure`, `request_timeout`, `proxy_failure`, `browser_navigation_failed`, `storage_error`, any `http_5xx` | Check your network, proxy and storage, then run again. |
+| **access** | The site or an operator rule refused access. | `blocked`, `rate_limited`, `robots_denied`, `access_restricted`, `ladder_exhausted`, `challenge_unsolved` (also an unpassed Turnstile), `needs_human` | Respect the site's rules, slow down or add a permitted route; for `needs_human` run `rastro job login JOB`. |
+| **page_change** | The page moved on from what the recipe expects. | `step_selector_missing`, `record_path_not_found`, `missing_fields`, `empty_document`, `http_404`, `http_410` | Run repair or re-pick the data on the page. |
+| **recipe** | The recipe does not fit this page, or a cap or setting ended the work. | `ambiguous_match`, `no_valid_recipe`, `pagination_max_pages`, `spider_page_limit`, `scroll_max_steps`; any code the table does not know | Edit the recipe in Studio or build a new one. |
+| **data** | The page returned data Rastro rejected. | `invalid_value`, `validation_error`, `invalid_json`, `missing_evidence`, `missing_archive` | Review the rejected records and the schema. |
+
+Two rules keep the table honest. A code the table has never seen is a `recipe` cause, never a
+success. A selector or record-path miss counts as `page_change` only when a repair note shows
+the recipe worked on that page before; without that baseline it is a `recipe` problem.
+`missing_archive` is `data` (nothing was archived to replay) and `needs_human` is `access`.
+The full mapping is `CAUSE_BY_CODE` in `src/rastro/domain/failure_cause.py`.
+
 ## Records and extraction
 
 | Code | Meaning | Saved | Next step |
