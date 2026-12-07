@@ -11,6 +11,7 @@ from uuid import uuid4
 from pydantic import BaseModel, ValidationError
 from pydantic_core import PydanticSerializationError
 
+from rastro.application.archive_capture import capture_page
 from rastro.application.drift import capture_snapshot
 from rastro.application.field_isolation import validate_isolated
 from rastro.application.success_samples import capture_success
@@ -167,6 +168,7 @@ def extract_document[T: BaseModel](
     )
     capture_snapshot(result, html, recipe, limits)
     capture_success(result, html, recipe, source, limits)
+    capture_page(evidence_url, html, recipe.representation)
     return result
 
 

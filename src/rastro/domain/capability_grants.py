@@ -46,13 +46,14 @@ type Capability = Literal[
     "real_chrome",
     "cdp",
     "solver_plugins",
+    "archive_sessions",
 ]
 """An acquisition feature a job can request and a grant can allow."""
 
 INPUT_ORIGINS: tuple[InputOrigin, ...] = get_args(InputOrigin.__value__)
 CAPABILITIES: tuple[Capability, ...] = get_args(Capability.__value__)
 GRANT_ONLY: frozenset[Capability] = frozenset(
-    {"persistent_session", "real_chrome", "cdp", "solver_plugins"}
+    {"persistent_session", "real_chrome", "cdp", "solver_plugins", "archive_sessions"}
 )
 """Capabilities that touch the operator's own browser, profile or code: granted explicitly."""
 OPERATOR_DEFAULT: frozenset[Capability] = frozenset(CAPABILITIES) - GRANT_ONLY

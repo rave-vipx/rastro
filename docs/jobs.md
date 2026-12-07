@@ -555,6 +555,43 @@ only and no uncertain match is flagged. A misspelled name is reported with
 `"location": "dataset.match_fields"`.
 See [dataset usage and the executed offline sequence](dataset.md#load-inspect-and-export-a-job).
 
+## Archive and reextract
+
+Keep the pages a job fetched, then replay a changed recipe over them without touching the
+network ([ADR 0043](decisions/0043-raw-page-archive.md)). Off by default; SQLite datasets only.
+
+```toml
+[archive]
+enabled = true     # default false
+max_mb = 200       # 1 to 10240
+max_days = 30      # 1 to 3650
+max_pages = 5000   # 1 to 1000000
+```
+
+`rastro job load` stores each fetched body of a URL source in `<dataset>.archive/` next to the
+dataset file (owner-only, one file per distinct body) and indexes it in the dataset file.
+Only the URL, status, content type and body are kept, never headers or cookies. After every
+run the oldest pages are dropped until the limits hold. A failure to archive never fails the
+run: the run report says `archive failed: pages were not kept`.
+
+Pages fetched with an `[[acquisition.auth]]` header, a cookie session or a persistent browser
+profile are skipped, and the run report counts them (`archive skipped N authenticated pages`).
+Pass `--allow-capability archive_sessions` to keep them anyway. Untrusted input (agent tools,
+bundles, registry recipes, model output) can never be granted it.
+
+```bash
+rastro job reextract job.toml                      # latest archived page of each source
+rastro job reextract job.toml --since 2026-12-01T00:00:00Z
+```
+
+`reextract` loads the job's current recipes, runs them over the archived pages with no network
+access and applies a normal dataset snapshot. Its run metrics use `strategy = reextract` and
+its run report says `origin: reextract`. A source with no archived page is reported with
+`missing_archive` and leaves the dataset as it was. With the archive off or empty the command
+stops with a hint to enable `[archive]`. Pages reached by pagination or spider are kept but
+not replayed, and file sources are skipped (the report says so). PostgreSQL datasets cannot
+archive.
+
 ## Related guides
 
 - [Run report](run-report.md): why each source ended as it did, without opening records.

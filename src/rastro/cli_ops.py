@@ -7,10 +7,11 @@ from pathlib import Path
 from rastro.application.health import job_health
 from rastro.application.job_maintenance import acknowledge_job_drift, forget_job_source
 from rastro.application.job_preview import _cell
+from rastro.application.job_reextract import reextract_job_file
 from rastro.domain.health import JobHealth
 from rastro.domain.job_results import JobExitCode
 
-JOB_COMMANDS = frozenset({"ack-drift", "forget-source"})
+JOB_COMMANDS = frozenset({"ack-drift", "forget-source", "reextract"})
 
 
 def add_job_commands(jobs: argparse._SubParsersAction) -> None:  # type: ignore[type-arg]
@@ -32,6 +33,17 @@ def add_job_commands(jobs: argparse._SubParsersAction) -> None:  # type: ignore[
     forget.add_argument(
         "--allow-absolute-paths", action="store_true", help="Allow absolute paths in the job file"
     )
+    reextract = jobs.add_parser(
+        "reextract",
+        help="Re-run the current recipe offline over archived pages and load a new snapshot",
+    )
+    reextract.add_argument("file", type=Path, help="Job file (.toml or .json)")
+    reextract.add_argument(
+        "--since", help="Only pages archived at or after this ISO 8601 time (default: latest)"
+    )
+    reextract.add_argument(
+        "--allow-absolute-paths", action="store_true", help="Allow absolute paths in the job file"
+    )
 
 
 def add_health_command(subcommands: argparse._SubParsersAction) -> None:  # type: ignore[type-arg]
@@ -48,6 +60,12 @@ def add_health_command(subcommands: argparse._SubParsersAction) -> None:  # type
 
 
 def job_command(args: argparse.Namespace) -> int:
+    if args.job_command == "reextract":
+        loaded = reextract_job_file(
+            args.file, since=args.since, allow_absolute_paths=args.allow_absolute_paths
+        )
+        print(loaded.model_dump_json(indent=2), flush=True)
+        return int(loaded.exit_code)
     if args.job_command == "forget-source":
         payload = forget_job_source(
             args.file, args.url, allow_absolute_paths=args.allow_absolute_paths

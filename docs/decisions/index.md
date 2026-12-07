@@ -12,6 +12,7 @@ Recent records:
 
 | Record | Decision |
 | --- | --- |
+| [0043](0043-raw-page-archive.md) | An opt-in, bounded page archive and `rastro job reextract` replay a recipe offline. |
 | [0042](0042-extraction-language-1-1.md) | R1.1 keeps bounded text indexes, key globs and nested filtering/reduction in the extraction language. |
 | [0041](0041-job-ladder-cap.md) | A job can cap the acquisition ladder with `max_level`. |
 | [0040](0040-crawl-checkpoint.md) | Unbounded crawls keep a JSON checkpoint in Rastro's own frontier. |

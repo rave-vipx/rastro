@@ -79,6 +79,7 @@ def load_stream(
     required: Sequence[str] = (),
     on_source: SourceHook | None = None,
     job: Job | None = None,
+    strategy: str | None = None,
 ) -> JobLoadResult:
     """`load_results` for results produced lazily: each is loaded before the next is pulled.
 
@@ -126,7 +127,7 @@ def load_stream(
     current = seen if current is None else {*current, *seen}
     refused = [source.inconsistent for source in sources]
     failed = failed or record_run_metrics(
-        store, spec.name, observed, required, inconsistent=refused, job=job
+        store, spec.name, observed, required, inconsistent=refused, job=job, strategy=strategy
     )
     stale: tuple[StaleSource, ...] = ()
     open_drift: tuple[OpenDrift, ...] = ()

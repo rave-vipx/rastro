@@ -12,6 +12,7 @@ grouped by theme. A test fails when a code in `src/rastro` has no row here.
 | --- | --- | --- | --- |
 | `validation_error` | A field value does not match your schema. `field` and `message` say which. | The bad record is rejected. Others are saved. | Fix the schema or the recipe for that field. |
 | `missing_fields` | A record lacks required fields. | The record is rejected. | Check the selectors. The page may have changed. |
+| `missing_archive` | `rastro job reextract` found no archived page for this source. | The source is reported; nothing is stored for it. | Run `rastro job load` with `[archive] enabled = true` first. |
 | `missing_evidence` | A value has no proof of where it came from. | The record is rejected. | Fix the selector so it points at real page content. |
 | `ambiguous_match` | A selector matched more than one thing for a single field. | The record is rejected. | Make the selector more specific. |
 | `invalid_record` | One structured record is not an object, or its evidence could not be built, or it could not be serialized for storage. | That record is skipped. | Check the source data. |
