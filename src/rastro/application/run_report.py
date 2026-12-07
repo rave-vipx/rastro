@@ -15,6 +15,7 @@ from rastro.application import run_report_facts as facts
 from rastro.application.field_isolation import count_nulled
 from rastro.application.self_repair import repair_note
 from rastro.domain.capability_grants import CAPABILITIES
+from rastro.domain.failure_cause import classify
 from rastro.domain.job_load import JobLoadResult, LoadedSource
 from rastro.domain.job_results import JobRunResult
 from rastro.domain.models import ExtractionResult, Outcome
@@ -143,6 +144,13 @@ def _source(
         crawl = CrawlNote(mode="bounded", pages_fetched=pages, stop=stop)
     detail = (loaded.reason if loaded else None) or facts.detail(result)
     metrics = result.metrics
+    repair = (notes.repair if notes else None) or (
+        repair_note(result.repair) if result.repair else None
+    )
+    cause = None
+    if outcome not in facts.OK:
+        codes = [issue.code for issue in result.issues]
+        cause = classify(detail, reason, codes=codes, has_baseline=repair is not None)
     return SourceReport(
         source_index=index,
         host=host,
@@ -150,6 +158,8 @@ def _source(
         outcome=outcome,
         reason=reason,
         detail=detail if detail and re.fullmatch(CODE_PATTERN, detail) else None,
+        cause=cause[0] if cause else None,
+        next_step=cause[1] if cause else None,
         pages=pages,
         records_accepted=len(result.records),
         records_rejected=metrics.rejected,
@@ -163,8 +173,7 @@ def _source(
         acquisition=notes.acquisition if notes and notes.acquisition else facts.acquisition(result),
         discovery=notes.discovery if notes else None,
         crawl=crawl,
-        repair=(notes.repair if notes else None)
-        or (repair_note(result.repair) if result.repair else None),
+        repair=repair,
         blocked=notes.blocked if notes else None,
         seconds=SourceTiming(
             acquisition=metrics.acquisition_seconds,
@@ -179,12 +188,16 @@ def _unrun(index: int, loaded: LoadedSource) -> SourceReport:
     """A loaded source whose run result is gone (for example a stopped load)."""
     host, path = facts.location(loaded.source_url)
     detail = loaded.reason if loaded.reason and re.fullmatch(CODE_PATTERN, loaded.reason) else None
+    failed = loaded.status not in facts.OK
+    cause = classify(detail, "failed") if failed else None
     return SourceReport(
         source_index=index,
         host=host,
         path=path,
         outcome=loaded.status,
-        reason="complete" if loaded.status in facts.OK else "failed",
+        reason="failed" if failed else "complete",
         detail=detail,
+        cause=cause[0] if cause else None,
+        next_step=cause[1] if cause else None,
         stored=dict(loaded.counts),
     )

@@ -125,5 +125,6 @@ export function sayText(say) {
     return t("say.blocked_passed", { why: t(`say.kind.${say.kind}`), how: t(`say.rung.${say.rung}`) });
   }
   if (say.key === "blocked") return t("say.blocked", { why: t(`say.kind.${say.kind}`) });
+  if (say.key === "cause") return typeof say.next_step === "string" ? say.next_step : "";
   return t(`say.${say.key}`);
 }
